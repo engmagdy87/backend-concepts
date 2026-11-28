@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `db/schema.sql`: every table (users, products, carts, cart_items, orders, order_items) in one file, in foreign-key order. On an empty database it rebuilds the whole structure in one command (see README → Database)
 - Real-time with Socket.IO on the same port (3040), same `CORS_ORIGIN` list: `products:changed` `{ action, productId }` to everyone after a successful product add / replace / delete / image upload; `order:paid` `{ orderId, total }` only to the paying user's room `user:<id>` when the success route really marks the order paid
 - Optional socket login: token in the handshake `auth.token` (browser) or `Authorization: Bearer` header; no token → guest, bad token → `connect_error` "Invalid or expired token"
 - CORS (`cors` package): browser pages on the addresses in `CORS_ORIGIN` (comma-separated, in `.env`) may call the API; any other address gets no permission
@@ -51,6 +52,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Every visitor shared one cart (`find({ take: 1 })`): carts are looked up by `userId` with `Cart.getOrCreate(userId)`; concurrent first requests for the same user create one row (duplicate-key → re-read)
 
 ### Changed
+- Database renamed from `nodejs-shop` to `backend_concepts` (`DB_NAME` in `.env` and `.env.example`), built fresh from `db/schema.sql`. Old data was not copied
+- README: the scattered setup SQL (orders tables, `imageUrl` change) is replaced by one "Database" section that points to `db/schema.sql`
 - Admin paths are REST style: `POST /admin/products` (was `/admin/add-product`), `DELETE /admin/products/:id` (was `/admin/delete-product/:id`), `POST /admin/users` (was `/admin/add-user`), `PUT /admin/users/:id` (was `/admin/update-user/:id`), `DELETE /admin/users/:id` (was `/admin/delete-user/:id`). The old paths return **404**
 - `GET /shop/products` and `GET /admin/products` return at most `limit` products (10 by default) instead of all of them, ordered by `id`. Ask for more pages with `?page=`
 - `imageUrl` is no longer part of the add/update product body (a sent one is dropped); it's `null` until an image is uploaded. Manual SQL: `ALTER TABLE products MODIFY imageUrl VARCHAR(255) NULL;`

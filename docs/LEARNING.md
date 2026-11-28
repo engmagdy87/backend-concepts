@@ -4,6 +4,15 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Database schema file
+
+- With `synchronize: false` the app never creates tables; they existed only in local MySQL and as SQL snippets spread over 6 docs. A new machine (or a wiped database) couldn't be rebuilt reliably.
+- `mysqldump --no-data <db>` exports only the structure (no rows). The result was cleaned into `db/schema.sql`: server-only lines removed, tables ordered so each comes after the tables its foreign keys point to (`users` → `carts` → `cart_items`).
+- Proof it works: load it into an empty database and compare with the real one. Then build the real database from the file.
+- Rule from now on: a table change goes into `db/schema.sql` in the same commit as the model change.
+- Name databases (and tables, columns) in lowercase with `_`. A `-` means minus in SQL, so `nodejs-shop` needs backticks everywhere; `backend_concepts` doesn't.
+- Later: migrations (numbered files, one change each, run by a tool). Prisma has them built in.
+
 ## 2026-11-28 — WebSockets with Socket.IO
 
 - HTTP: the client asks, the server answers, done. For live news the client would have to keep asking (polling). A WebSocket starts as an HTTP request that "upgrades" into an open, two-way connection, so the server can send first.

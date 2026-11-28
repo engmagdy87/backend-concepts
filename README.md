@@ -30,45 +30,26 @@ The server listens on [http://localhost:3040](http://localhost:3040). It refuses
 | `yarn start` | Run `app.ts` with `tsx` and reload on `.ts` / `.json` changes. Sets `NODE_ENV=development`, which turns on SQL query logs (without it, only errors are logged) |
 | `yarn build` | Compile TypeScript to `dist/` |
 
-Schema is manual SQL (`synchronize: false`). The first admin is created by hand:
+### Database
+
+The app never creates tables (`synchronize: false`). `db/schema.sql` builds all of them on an empty database:
+
+```bash
+mysql -u root -p -e "CREATE DATABASE backend_concepts CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p backend_concepts < db/schema.sql
+```
+
+Use the same name as `DB_NAME` in `.env`. When you change a table, change `db/schema.sql` too, so it always matches `models/`.
+
+The first admin is created by hand (sign up, then):
 
 ```sql
 UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 ```
 
-Since the files chapter, a product can have no image (`imageUrl` is `NULL` until one is uploaded). On a database created before that, run once:
-
-```sql
-ALTER TABLE products MODIFY imageUrl VARCHAR(255) NULL;
-```
-
 Uploaded images are saved in `uploads/products/` (created automatically, git-ignored).
 
-Payments need a free Stripe account in **test mode**: put its secret key (`sk_test_...`, Dashboard → Developers → API keys) in `STRIPE_SECRET_KEY`. The server refuses to start without one, or with a live key. `APP_URL` is where this API runs (`http://localhost:3040`); Stripe sends the browser back there. Orders need two tables (run once):
-
-```sql
-CREATE TABLE orders (
-  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  userId INT UNSIGNED NOT NULL,
-  status ENUM('pending', 'paid') NOT NULL DEFAULT 'pending',
-  total DECIMAL(10, 2) NOT NULL,
-  stripeSessionId VARCHAR(255) NULL,
-  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT uq_orders_stripe_session UNIQUE (stripeSessionId),
-  CONSTRAINT fk_orders_user FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
-);
-
-CREATE TABLE order_items (
-  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  orderId INT UNSIGNED NOT NULL,
-  productId INT UNSIGNED NULL,
-  title VARCHAR(255) NOT NULL,
-  price DECIMAL(10, 2) NOT NULL,
-  quantity INT UNSIGNED NOT NULL,
-  CONSTRAINT fk_order_items_order FOREIGN KEY (orderId) REFERENCES orders(id) ON DELETE CASCADE,
-  CONSTRAINT fk_order_items_product FOREIGN KEY (productId) REFERENCES products(id) ON DELETE SET NULL
-);
-```
+Payments need a free Stripe account in **test mode**: put its secret key (`sk_test_...`, Dashboard → Developers → API keys) in `STRIPE_SECRET_KEY`. The server refuses to start without one, or with a live key. `APP_URL` is where this API runs (`http://localhost:3040`); Stripe sends the browser back there.
 
 ## API
 
@@ -291,6 +272,7 @@ services/                   # Use-case glue (cart ↔ product, user create/updat
 models/                     # Product / Cart / CartItem / User / Order / OrderItem domain + persistence
 types/                      # Shared input / record types (+ req.user in express.d.ts)
 utils/                      # DataSource, env, number, password, token, pagination helpers, Stripe client, CORS list, Socket.IO (events)
+db/schema.sql               # All tables (run on an empty database; keep in sync with models/)
 docs/                       # Learning notes, plans, Postman guide (not API runtime)
 uploads/                    # Uploaded product images (git-ignored)
 CHANGELOG.md / HANDOFF.md   # Stay at repo root (changelog + session handoff)
