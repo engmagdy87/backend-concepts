@@ -603,11 +603,11 @@ Ideas not implemented, or “next when ready”:
 
 ### What’s next (pick order freely)
 
-- [ ] **List APIs (still TypeORM, product lists only — not cart):** one skill at a time, same chapter, no `chapter-*` tag
-  - [ ] **Sort** — `?sort=` / `?order=` → TypeORM `order` (allowlisted columns)
-  - [ ] **Pagination** — `?page=` / `limit` → `skip`/`take` + `{ data, meta }`
-  - [ ] **Filter** — hard constraints via query (`where`), e.g. admin by `isPublished`
-  - [ ] **Search** — soft text match (`?q=` → `LIKE` / full-text later)
+- [x] **List APIs (still TypeORM, product lists only — not cart):** done 2026-11-29, see `docs/LIST-API-PLAN.md`; one skill at a time, same chapter, no `chapter-*` tag
+  - [x] **Sort** — `?sort=` / `?order=` → TypeORM `order` (allowlisted columns)
+  - [x] **Pagination** — `?page=` / `limit` → `skip`/`take` + `{ data, meta }`
+  - [x] **Filter** — hard constraints via query (`where`), e.g. admin by `isPublished`
+  - [x] **Search** — soft text match (`?q=` → `LIKE` / full-text later)
 - [ ] **Language / i18n** — client sends lang (`Accept-Language` or `?lang=`); API returns localized `title`/`description` (translation table or `title_en` columns). Schema change — after list knobs, not with them
 - [ ] **Postgres** — same HTTP; swap engine (`pg` + DataSource `type: "postgres"`, or as the DB under Prisma). Not a new chapter tag by itself unless you treat it as its own era
 - [ ] **Migrations** — versioned schema files you run on purpose (TypeORM migrate CLI, or Prisma `migrate`). Same job as hand `CREATE`/`ALTER`; adopt when you switch DB, wipe/rebuild often, or enter Prisma. Keep `synchronize: false`

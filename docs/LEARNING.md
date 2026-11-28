@@ -4,6 +4,32 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Searching a list
+
+- Search = a soft text match. `?q=phone` → `title LIKE '%phone%' OR description LIKE '%phone%'`. `%` means "any text", so the word can be anywhere.
+- An "or" in TypeORM `find` is an **array** of `where` objects. Each one repeats the filters, otherwise `(title match) OR (description match AND filters)` would let title matches skip the filters (and show drafts in the shop).
+- `%` and `_` are wildcards inside `LIKE`. Escape them (`\%`, `\_`) or `?q=%` matches every product.
+- Upper/lower case is ignored because of the column collation (`utf8mb4_unicode_ci`), not because of our code.
+- `LIKE '%word%'` can't use an index, so MySQL reads every row. Fine for hundreds of products; later: full-text search (`MATCH ... AGAINST`) or a search engine.
+- Debugging lesson: when the code changed but the API didn't, check the server first. A stray old process held port 3040, so nodemon's restarts kept failing and the old code kept answering.
+
+## 2026-11-29 — Filtering a list
+
+- Filter = a hard rule on which rows come back (`WHERE`). Sort only changes the order; filter changes the **count**, so `findAndCount` uses the same `where` for the page and for `COUNT(*)`, and `meta.totalItems` stays true.
+- Build the `where` from only what the client sent: nothing sent → no `WHERE`. TypeORM helpers: `Between(10, 50)` (both ends included), `MoreThanOrEqual`, `LessThanOrEqual`.
+- URL values are always text. `z.coerce.number()` is fine for prices, but `z.coerce.boolean()` turns `"false"` into `true` (any non-empty text is true), so `isPublished` accepts exactly `"true"`/`"false"` and converts.
+- Checks across two fields (`minPrice` ≤ `maxPrice`) go in `.refine()` on the whole object; `path: ["maxPrice"]` puts the error on that field.
+- The server decides what a caller may see: the shop list always adds `isPublished: true` after the client's filters, so `?isPublished=false` can't reveal drafts.
+- Order of work in one query: filter (`WHERE`) → sort (`ORDER BY`) → cut the page (`LIMIT/OFFSET`).
+
+## 2026-11-29 — Sorting a list
+
+- `?sort=price&order=desc` becomes `ORDER BY price DESC`. The client picks from an **allowlist** (`z.enum(["id","price","title"])`): never put the client's text into SQL, and never let it sort by a column it shouldn't see (like `password` on users).
+- Sorting happens before the page is cut (`ORDER BY ... LIMIT ... OFFSET ...` in one query), so page 2 means "the next items in this order". Change the sort and you get a different list.
+- Ties: two products at 40.00 can come back in any order, so a product could jump between pages. A second sort key (`ORDER BY price DESC, id ASC`) fixes that; the second key only decides between equal prices, it never reorders different prices.
+- Sorting changes the order, not the count, so `meta` stays the same. (Filter and search will change the count.)
+- Seed data (`yarn seed`) makes lists worth testing: with 48 products in 24 categories, sorting and paging show real differences.
+
 ## 2026-11-29 — Database schema file
 
 - With `synchronize: false` the app never creates tables; they existed only in local MySQL and as SQL snippets spread over 6 docs. A new machine (or a wiped database) couldn't be rebuilt reliably.

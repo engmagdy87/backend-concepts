@@ -2,10 +2,11 @@
 
 ## Goal
 
-Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. Next: list APIs (sort/filter/search), or the next course section the user pastes.
+Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. List APIs (sort/filter/search) done 2026-11-29, see `docs/LIST-API-PLAN.md`. The next course section (deployment) is skipped until the project is finished.
 
 ## Done
 
+- **List APIs (2026-11-29):** see `docs/LIST-API-PLAN.md`. On `GET /shop/products` and `GET /admin/products`: sort (`?sort=id|price|title`, `?order=asc|desc`, ties by `id ASC`), filter (`?minPrice`, `?maxPrice`, admin-only `?isPublished`), search (`?q=` in title or description, `%`/`_` escaped). One `productListSchema` (extends `paginationSchema`), `parseListQuery(schema, query)`, model helpers `listOrder` / `filterWhere` / `listWhere(query, rules)` (shop passes `{ isPublished: true }`). Counts checked against SQL; the user tested every step in Postman. Postman: 7 new example requests + `sort`/`order`/`minPrice`/`maxPrice`/`isPublished`/`q` params (off by default); cloud synced after each step (the user's own Signup/Login edits in the cloud were merged into the local file first). Demo data: `yarn seed` (`db/seed-products.ts`, 48 DummyJSON products from 24 categories with photos, 8 drafts; refuses a non-empty table). No chapter tag.
 - **Schema file (M8, 2026-11-29):** `db/schema.sql` (6 tables, FK order, no GTID lines), exported from the old `nodejs-shop` and checked against the models and a temp-DB rebuild. The database is now `backend_concepts` (built fresh from the file; `DB_NAME` in `.env` + `.env.example`). `nodejs-shop` was dropped by the user; old data not copied. The user signed up again, set `role = 'admin'` by SQL, and tested products, image upload, cart and checkout. README: one "Database" section replaces the scattered SQL. Rule: table changes go into `db/schema.sql` too. No chapter tag (cleanup).
 - **WebSockets chapter (released `chapter-websockets`, 2026-11-28):** see `docs/WEBSOCKETS-PLAN.md`. Course module on WebSockets (only the module summary was pasted so far; map the integration lectures to the plan when they come). `socket.io` 4.8.4 on the same server/port (`utils/socket.utils.ts`: `initSocket`, `getIO`, `userRoom`, `emitProductsChanged`, `emitOrderPaid`); CORS list moved to `utils/cors.utils.ts` (shared with Express). `products:changed` `{ action, productId }` to everyone from the product controller (success only); optional socket login via `io.use` (`auth.token` or `Authorization` header, same `verifyToken`; bad token refused); `order:paid` `{ orderId, total }` to `user:<id>` after the paid transaction (only when it changed the order). The user tested all of it in Postman (tabs "Me"/"Guest", real 4242 payment). Their Socket.IO requests live in a separate Postman collection ("backend-concepts sockets") so the HTTP-collection sync can't wipe them. Later: SSE, chat, Redis adapter, token expiry on open sockets.
 - **REST chapter (released `chapter-rest`, 2026-11-26):** see `docs/REST-PLAN.md`. Course section 24. `cors` with `CORS_ORIGIN` list (the user's `.env` has `http://localhost:3000`). Admin paths REST style (`POST /admin/products`, `DELETE /admin/products/:id`, `POST /admin/users`, `PUT|DELETE /admin/users/:id`; old paths 404). `validateIdParam` on every `:id` route (`abc` → 400, missing → 404). `CODE_REVIEW.md` (git-ignored): M5 + M11 done.
@@ -29,7 +30,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## In progress
 
-- Nothing in progress. M8 done 2026-11-29, docs updated, not committed yet (waiting for the user).
+- Nothing in progress.
 
 ## Decisions
 
@@ -53,6 +54,8 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 - **Manual schema:** `synchronize: false`, so schema changes are manual SQL that the user runs, and they also go into `db/schema.sql`.
 - **Postman:** update the local file, then do a cloud full replace on every endpoint change. The key is in `~/.cursor/mcp.json`; use it only with the user's OK.
 - **Docs with code:** CHANGELOG + LEARNING go in the same commit as finished features.
+- **Stray server process:** if code changes don't show up, check port 3040 (`lsof -i :3040`). On 2026-11-29 an orphaned old `tsx app.ts` held the port and nodemon's restarts failed silently; Claude Code isn't allowed to kill it, the user does.
+- **Deployment course section:** skipped on purpose until the project is finished (user, 2026-11-29).
 - **Course-driven chapters:** the user pastes each course section; write a `docs/<TOPIC>-PLAN.md` mapping lectures → steps, build one step at a time, tag each section `chapter-<topic>`.
 
 ## Blocked / open
@@ -69,7 +72,7 @@ Agreed order (one roadmap; `CODE_REVIEW.md` holds the quality items, `docs/BACKE
 1. ~~Automated tests (M7)~~ — dropped by the user (2026-11-29).
 2. ~~Database schema file (M8)~~ — done 2026-11-29 (`db/schema.sql`).
 3. ~~API path and status cleanup (M11)~~ — done in `chapter-rest`.
-4. **List APIs** — sort, filter, search on product lists (pagination done in `chapter-pagination`).
+4. ~~List APIs~~ — done 2026-11-29 (`docs/LIST-API-PLAN.md`).
 5. **Prisma era** (`chapter-prisma`), with migrations.
 
 Also open, any time: small cleanups (L1, L5, L8, L9, L10, L12). Auth extras (logout, refresh, reset) stay in `docs/AUTH-PLAN.md` → Nice later.

@@ -64,10 +64,169 @@
                   "key": "limit",
                   "value": "5",
                   "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "sort",
+                  "value": "price",
+                  "description": "Sort by `id`, `price` or `title` (default `id`)",
+                  "disabled": true
+                },
+                {
+                  "key": "order",
+                  "value": "desc",
+                  "description": "`asc` or `desc` (default `asc`)",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "10",
+                  "description": "Lowest price (included)",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "50",
+                  "description": "Highest price (included)",
+                  "disabled": true
+                },
+                {
+                  "key": "isPublished",
+                  "value": "false",
+                  "description": "`true` or `false`",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "phone",
+                  "description": "Search in title or description",
+                  "disabled": true
                 }
               ]
             },
-            "description": "All products (published or not). Paginated: `?page` (≥ 1, default 1) and `?limit` (1–50, default 10), both optional; uncheck them in Params to use the defaults. Response `{ data, meta }`, `meta` = `{ totalItems, currentPage, lastPage, hasNextPage, hasPreviousPage, nextPage, previousPage }` (next/previous are `null` when there is none). Ordered by `id`. A page after the last one → 200 with `data: []`. Bad `page`/`limit` → 400 `{ message: \"Invalid query\", errors }`."
+            "description": "All products (published or not). Paginated: `?page` (≥ 1, default 1) and `?limit` (1–50, default 10), both optional; uncheck them in Params to use the defaults. Response `{ data, meta }`, `meta` = `{ totalItems, currentPage, lastPage, hasNextPage, hasPreviousPage, nextPage, previousPage }` (next/previous are `null` when there is none). A page after the last one → 200 with `data: []`. Bad `page`/`limit` → 400 `{ message: \"Invalid query\", errors }`. Sorting: `?sort` = `id` | `price` | `title` (default `id`) and `?order` = `asc` | `desc` (default `asc`), both optional (ticked off in Params; tick them to try). Sorting happens first, then the page is cut; rows with the same price or title are ordered by `id`, so pages stay stable. Any other `sort`/`order` value → 400. Filtering: `?minPrice` and `?maxPrice` (numbers ≥ 0, both ends included, either one alone works). Only matching products are counted in `meta.totalItems`. `minPrice` above `maxPrice`, a negative or non-number price → 400. Admin only: `?isPublished=true|false` (drafts only with `false`); any other value → 400. Search: `?q=` (up to 100 characters) finds products whose title **or** description contains the text, ignoring upper/lower case. Works together with the filters, sorting and paging; `meta.totalItems` counts only the matches. An empty `q` means no search; over 100 characters → 400."
+          }
+        },
+        {
+          "id": "23ee4020-48ce-48ee-994a-43b7352ae9d6",
+          "name": "List products (by title A→Z)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/products?page=1&limit=5&sort=title&order=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "sort",
+                  "value": "title",
+                  "description": "Sort column"
+                },
+                {
+                  "key": "order",
+                  "value": "asc",
+                  "description": "Direction"
+                }
+              ]
+            },
+            "description": "Example of sorting on the admin list: all products (published or not) by title, A→Z. Same options as the shop list."
+          }
+        },
+        {
+          "id": "f4422178-f3a3-4d91-974d-238dd99e7961",
+          "name": "List products (drafts only)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/products?page=1&limit=5&isPublished=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "isPublished",
+                  "value": "false",
+                  "description": "Only unpublished products"
+                }
+              ]
+            },
+            "description": "Example of the admin-only filter: unpublished products (drafts). `true` gives published only; leave it out for all. Any other value → 400."
+          }
+        },
+        {
+          "id": "7adf67a0-3a04-479e-9617-834805a7436e",
+          "name": "List products (search \"watch\", most expensive first)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/products?page=1&limit=5&q=watch&sort=price&order=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "q",
+                  "value": "watch",
+                  "description": "Search in title or description"
+                },
+                {
+                  "key": "sort",
+                  "value": "price",
+                  "description": "Sort column"
+                },
+                {
+                  "key": "order",
+                  "value": "desc",
+                  "description": "Direction"
+                }
+              ]
+            },
+            "description": "Example of search on the admin list (drafts included), combined with sorting."
           }
         },
         {
@@ -230,10 +389,81 @@
                   "key": "limit",
                   "value": "5",
                   "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "sort",
+                  "value": "price",
+                  "description": "Sort by `id`, `price` or `title` (default `id`)",
+                  "disabled": true
+                },
+                {
+                  "key": "order",
+                  "value": "desc",
+                  "description": "`asc` or `desc` (default `asc`)",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "10",
+                  "description": "Lowest price (included)",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "50",
+                  "description": "Highest price (included)",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "phone",
+                  "description": "Search in title or description",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Published products only. Paginated: `?page` (≥ 1, default 1) and `?limit` (1–50, default 10), both optional; uncheck them in Params to use the defaults. Response `{ data, meta }`, `meta` = `{ totalItems, currentPage, lastPage, hasNextPage, hasPreviousPage, nextPage, previousPage }` (next/previous are `null` when there is none). Ordered by `id`. A page after the last one → 200 with `data: []`. Bad `page`/`limit` → 400 `{ message: \"Invalid query\", errors }`."
+            "description": "Published products only. Paginated: `?page` (≥ 1, default 1) and `?limit` (1–50, default 10), both optional; uncheck them in Params to use the defaults. Response `{ data, meta }`, `meta` = `{ totalItems, currentPage, lastPage, hasNextPage, hasPreviousPage, nextPage, previousPage }` (next/previous are `null` when there is none). A page after the last one → 200 with `data: []`. Bad `page`/`limit` → 400 `{ message: \"Invalid query\", errors }`. Sorting: `?sort` = `id` | `price` | `title` (default `id`) and `?order` = `asc` | `desc` (default `asc`), both optional (ticked off in Params; tick them to try). Sorting happens first, then the page is cut; rows with the same price or title are ordered by `id`, so pages stay stable. Any other `sort`/`order` value → 400. Filtering: `?minPrice` and `?maxPrice` (numbers ≥ 0, both ends included, either one alone works). Only matching products are counted in `meta.totalItems`. `minPrice` above `maxPrice`, a negative or non-number price → 400. `?isPublished` is ignored here: the shop always shows published products. Search: `?q=` (up to 100 characters) finds products whose title **or** description contains the text, ignoring upper/lower case. Works together with the filters, sorting and paging; `meta.totalItems` counts only the matches. An empty `q` means no search; over 100 characters → 400."
+          }
+        },
+        {
+          "id": "ba13d86a-fbdd-4114-9314-8dbb79715c44",
+          "name": "List published products (cheapest first)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/shop/products?page=1&limit=5&sort=price&order=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shop",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "sort",
+                  "value": "price",
+                  "description": "Sort column"
+                },
+                {
+                  "key": "order",
+                  "value": "asc",
+                  "description": "Direction"
+                }
+              ]
+            },
+            "description": "Example of sorting: published products by price, cheapest first. Change `order` to `desc` for most expensive first. Same `meta` as without sorting (sorting changes the order, not the count)."
           }
         },
         {
@@ -265,6 +495,155 @@
               ]
             },
             "description": "Example of query validation: expect 400 `{ message: \"Invalid query\", errors: { page, limit } }` (`page` is not a number, `limit` is over 50)."
+          }
+        },
+        {
+          "id": "7f8701c1-0814-4245-bc43-63208290ae4b",
+          "name": "List published products (price 10–50)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/shop/products?page=1&limit=5&minPrice=10&maxPrice=50&sort=price&order=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shop",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "minPrice",
+                  "value": "10",
+                  "description": "Lowest price (included)"
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "50",
+                  "description": "Highest price (included)"
+                },
+                {
+                  "key": "sort",
+                  "value": "price",
+                  "description": "Sort column"
+                },
+                {
+                  "key": "order",
+                  "value": "asc",
+                  "description": "Direction"
+                }
+              ]
+            },
+            "description": "Example of filtering: published products from 10 to 50 (both included), cheapest first. `meta.totalItems` counts only these. Remove `maxPrice` for \"10 or more\"."
+          }
+        },
+        {
+          "id": "38ea61b6-458b-4ce2-8bfd-e8e68c8d4c32",
+          "name": "List published products (search \"phone\")",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/shop/products?page=1&limit=5&q=phone",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shop",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "q",
+                  "value": "phone",
+                  "description": "Search in title or description"
+                }
+              ]
+            },
+            "description": "Example of search: published products with \"phone\" in the title or description (any case: `PHONE` works too). Add `minPrice`, `sort` etc. to narrow it down. No match → `data: []`."
+          }
+        },
+        {
+          "id": "87e05db7-6c84-4f0d-976c-71d307401611",
+          "name": "List published products (bad sort → 400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/shop/products?sort=password&order=up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shop",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "password",
+                  "description": "Not an allowed column"
+                },
+                {
+                  "key": "order",
+                  "value": "up",
+                  "description": "Not asc/desc"
+                }
+              ]
+            },
+            "description": "Example of sort validation: expect 400 `{ message: \"Invalid query\", errors: { sort, order } }`. Only `id`, `price`, `title` and `asc`, `desc` are allowed, so a client can't sort by other columns."
+          }
+        },
+        {
+          "id": "a48f179d-922c-49c2-a641-9735fd48a4a5",
+          "name": "List published products (bad filter → 400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/shop/products?minPrice=50&maxPrice=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "shop",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "minPrice",
+                  "value": "50",
+                  "description": "Above maxPrice"
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "10",
+                  "description": "Below minPrice"
+                }
+              ]
+            },
+            "description": "Example of filter validation: expect 400 `{ message: \"Invalid query\", errors: { maxPrice: [\"maxPrice must be greater than or equal to minPrice\"] } }`. `minPrice=abc` or `-1` also → 400."
           }
         },
         {
@@ -421,12 +800,27 @@
           "id": "cd6adfbe-be7f-4a4b-93dd-32b84021ef59",
           "name": "Payment success (opened by Stripe)",
           "request": {
-            "method": "GET",
-            "header": [],
             "auth": {
               "type": "noauth"
             },
-            "url": "{{baseUrl}}/checkout/success?session_id=cs_test_paste_here",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/checkout/success?session_id=cs_test_paste_here",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkout",
+                "success"
+              ],
+              "query": [
+                {
+                  "key": "session_id",
+                  "value": "cs_test_paste_here"
+                }
+              ]
+            },
             "description": "Normally the browser opens this after paying. Public (no token): the server asks Stripe whether the session is paid. 200 \"Payment received\" (order → `paid`, cart emptied; safe to repeat). 402 not paid yet, 404 unknown session, 400 missing/invalid `session_id`."
           }
         },
@@ -574,15 +968,24 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"new.user@test.com\",\n  \"password\": \"test1234\",\n  \"firstName\": \"New\",\n  \"lastName\": \"User\"\n}",
+              "raw": "{\n  \"email\": \"john.doe@system.com\",\n  \"password\": \"password\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "201 with the new user (always `customer`; a `role` in the body is dropped). Body rules: valid `email`, `password` 8–72 chars, `firstName` / `lastName` 1–100 chars. A bad body → 400 listing every bad field. 409 if the email already exists.",
-            "url": "{{baseUrl}}/auth/signup"
+            "url": {
+              "raw": "{{baseUrl}}/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "201 with the new user (always `customer`; a `role` in the body is dropped). Body rules: valid `email`, `password` 8–72 chars, `firstName` / `lastName` 1–100 chars. A bad body → 400 listing every bad field. 409 if the email already exists."
           }
         },
         {
@@ -639,15 +1042,24 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n//   \"email\": \"admin@system.com\",\n  \"email\": \"john.doe@system.com\",\n  \"password\": \"test123\"\n}",
+              "raw": "{\n  \"email\": \"admin@system.com\",\n//   \"email\": \"john.doe@system.com\",\n  \"password\": \"password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "200 with `data.accessToken` (JWT, 15 minutes). Sets `token` on success. 400 only if email or password is missing (no password rules here, so older accounts with short passwords like `test123` still work). 401 \"Invalid email or password\" for a wrong email or wrong password.",
-            "url": "{{baseUrl}}/auth/login"
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "200 with `data.accessToken` (JWT, 15 minutes). Sets `token` on success. 400 only if email or password is missing (no password rules here, so older accounts with short passwords like `test123` still work). 401 \"Invalid email or password\" for a wrong email or wrong password."
           }
         },
         {

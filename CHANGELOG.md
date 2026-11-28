@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Search on the product lists: `?q=` (up to 100 characters) matches `title` or `description`, any case, together with filters, sorting and paging. `%` / `_` are searched as plain text. The shop list never returns drafts, even by exact title
+- Filtering on the product lists: `?minPrice` / `?maxPrice` (both lists, both ends included) and `?isPublished=true|false` (admin list only). `meta` counts only the matches. Bad values or `minPrice` > `maxPrice` → **400**
+- Sorting on `GET /shop/products` and `GET /admin/products`: `?sort=id|price|title` (default `id`) and `?order=asc|desc` (default `asc`). Ties are ordered by `id`, so pages stay stable. Any other value → **400** "Invalid query"
+- `yarn seed` (`db/seed-products.ts`): fills an empty `products` table with 48 demo products from 24 categories (DummyJSON), with downloaded photos and some drafts
 - `db/schema.sql`: every table (users, products, carts, cart_items, orders, order_items) in one file, in foreign-key order. On an empty database it rebuilds the whole structure in one command (see README → Database)
 - Real-time with Socket.IO on the same port (3040), same `CORS_ORIGIN` list: `products:changed` `{ action, productId }` to everyone after a successful product add / replace / delete / image upload; `order:paid` `{ orderId, total }` only to the paying user's room `user:<id>` when the success route really marks the order paid
 - Optional socket login: token in the handshake `auth.token` (browser) or `Authorization: Bearer` header; no token → guest, bad token → `connect_error` "Invalid or expired token"
@@ -52,6 +56,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Every visitor shared one cart (`find({ take: 1 })`): carts are looked up by `userId` with `Cart.getOrCreate(userId)`; concurrent first requests for the same user create one row (duplicate-key → re-read)
 
 ### Changed
+- `parsePagination` → `parseListQuery(schema, query)` (one helper for any list's URL options); product lists read `productListSchema` (`schemas/product-list.schema.ts`, built on `paginationSchema`). Unused `PaginationQuery` type removed
 - Database renamed from `nodejs-shop` to `backend_concepts` (`DB_NAME` in `.env` and `.env.example`), built fresh from `db/schema.sql`. Old data was not copied
 - README: the scattered setup SQL (orders tables, `imageUrl` change) is replaced by one "Database" section that points to `db/schema.sql`
 - Admin paths are REST style: `POST /admin/products` (was `/admin/add-product`), `DELETE /admin/products/:id` (was `/admin/delete-product/:id`), `POST /admin/users` (was `/admin/add-user`), `PUT /admin/users/:id` (was `/admin/update-user/:id`), `DELETE /admin/users/:id` (was `/admin/delete-user/:id`). The old paths return **404**

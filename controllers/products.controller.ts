@@ -6,7 +6,8 @@ import {
   deleteProductImage,
   productImageUrl,
 } from "../services/storage.service";
-import { buildPageMeta, parsePagination } from "../utils/pagination.utils";
+import { buildPageMeta, parseListQuery } from "../utils/pagination.utils";
+import { productListSchema } from "../schemas/product-list.schema";
 import { emitProductsChanged } from "../utils/socket.utils";
 
 export const addProduct = async (
@@ -91,13 +92,13 @@ export const uploadImage = async (
 };
 
 export const fetchProducts = async (req: Request, res: Response) => {
-  const pagination = parsePagination(req.query); // same rules as the shop list
-  if (!pagination.ok) {
-    return res.status(400).json({ message: "Invalid query", errors: pagination.errors });
+  const list = parseListQuery(productListSchema, req.query); // same rules as the shop list
+  if (!list.ok) {
+    return res.status(400).json({ message: "Invalid query", errors: list.errors });
   }
-  const { page, limit } = pagination;
+  const { page, limit } = list.query;
 
-  const [products, totalItems] = await Product.fetchProducts({ page, limit });
+  const [products, totalItems] = await Product.fetchProducts(list.query);
   res.json({ data: products, meta: buildPageMeta(totalItems, page, limit) });
 };
 
@@ -113,13 +114,14 @@ export const fetchProductById = async (
 };
 
 export const fetchShoppingProducts = async (req: Request, res: Response) => {
-  const pagination = parsePagination(req.query); // ?page=2&limit=3, both optional
-  if (!pagination.ok) {
-    return res.status(400).json({ message: "Invalid query", errors: pagination.errors });
+  // ?page=2&limit=3&sort=price&order=desc, all optional
+  const list = parseListQuery(productListSchema, req.query);
+  if (!list.ok) {
+    return res.status(400).json({ message: "Invalid query", errors: list.errors });
   }
-  const { page, limit } = pagination;
+  const { page, limit } = list.query;
 
-  const [products, totalItems] = await Product.fetchPublished({ page, limit });
+  const [products, totalItems] = await Product.fetchPublished(list.query);
   res.json({ data: products, meta: buildPageMeta(totalItems, page, limit) });
 };
 

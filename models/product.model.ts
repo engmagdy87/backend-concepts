@@ -1,12 +1,88 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  OneToMany,
+  Between,
+  MoreThanOrEqual,
+  LessThanOrEqual,
+  Like,
+  type FindOptionsWhere,
+} from "typeorm";
 import AppDataSource from "../utils/database.utils";
 import type { ProductInput } from "../types/product.types";
 import { parseId } from "../utils/number.utils";
 import CartItem from "./cart-item.model";
-import type { PaginationQuery } from "../schemas/pagination.schema";
+import type { ProductListQuery } from "../schemas/product-list.schema";
 
 function productRepository() {
   return AppDataSource.getRepository(Product);
+}
+
+/**
+ * The `ORDER BY` for a product list. `sort` is already one of the allowed
+ * columns (the schema checked it), so it's safe to use as a key here.
+ * Rows with the same price or title are then ordered by `id`, so the same
+ * request always gives the same pages (`ORDER BY price DESC, id ASC`).
+ */
+function listOrder({ sort, order }: ProductListQuery) {
+  const direction = order === "desc" ? "DESC" : "ASC";
+  if (sort === "id") {
+    return { id: direction } as const;
+  }
+  return { [sort]: direction, id: "ASC" } as const;
+}
+
+/**
+ * `%` and `_` are wildcards inside LIKE (`\` escapes them). Escape them in
+ * the search text, so `?q=50%` looks for "50%" and `?q=%` doesn't match everything.
+ */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+/**
+ * The `WHERE` for a product list. Only filters the client sent are added,
+ * so no filters → no `WHERE` (every product).
+ *   minPrice + maxPrice → price BETWEEN 10 AND 50 (both ends included)
+ *   minPrice only       → price >= 10
+ *   maxPrice only       → price <= 50
+ * `rules` are added last and always win (the shop passes `{ isPublished: true }`).
+ *
+ * With `?q=`, the result is a list of two `where`s, which TypeORM joins with OR:
+ *   (title LIKE '%phone%' AND <filters>) OR (description LIKE '%phone%' AND <filters>)
+ * The filters are repeated in both, so a search never escapes them.
+ * The search ignores upper/lower case: the table's collation (`utf8mb4_unicode_ci`) does.
+ */
+function listWhere(
+  query: ProductListQuery,
+  rules: FindOptionsWhere<Product> = {},
+): FindOptionsWhere<Product> | FindOptionsWhere<Product>[] {
+  const where = { ...filterWhere(query), ...rules };
+  if (!query.q) {
+    return where;
+  }
+  const pattern = Like(`%${escapeLike(query.q)}%`);
+  return [
+    { ...where, title: pattern },
+    { ...where, description: pattern },
+  ];
+}
+
+/** The price / published filters (no search). */
+function filterWhere({ minPrice, maxPrice, isPublished }: ProductListQuery) {
+  const where: FindOptionsWhere<Product> = {};
+  if (minPrice !== undefined && maxPrice !== undefined) {
+    where.price = Between(minPrice, maxPrice);
+  } else if (minPrice !== undefined) {
+    where.price = MoreThanOrEqual(minPrice);
+  } else if (maxPrice !== undefined) {
+    where.price = LessThanOrEqual(maxPrice);
+  }
+  if (isPublished !== undefined) {
+    where.isPublished = isPublished;
+  }
+  return where;
 }
 
 @Entity({ name: "products" })
@@ -90,12 +166,11 @@ class Product {
   }
 
   /** One page of all products (published or not) + the total. Same rules as `fetchPublished`. */
-  static async fetchProducts({
-    page,
-    limit,
-  }: PaginationQuery): Promise<[Product[], number]> {
+  static async fetchProducts(query: ProductListQuery): Promise<[Product[], number]> {
+    const { page, limit } = query;
     return productRepository().findAndCount({
-      order: { id: "ASC" },
+      where: listWhere(query),
+      order: listOrder(query),
       skip: (page - 1) * limit,
       take: limit,
     });
@@ -115,14 +190,15 @@ class Product {
    * and a `COUNT(*)` with the same `where`.
    * `order` keeps pages stable: without it MySQL may return rows in any order,
    * so a product could show up on two pages (or on none).
+   * Sorting happens first, then the page is cut from the sorted list.
+   * Filters narrow both queries, so `totalItems` counts only the matches.
    */
-  static async fetchPublished({
-    page,
-    limit,
-  }: PaginationQuery): Promise<[Product[], number]> {
+  static async fetchPublished(query: ProductListQuery): Promise<[Product[], number]> {
+    const { page, limit } = query;
     return productRepository().findAndCount({
-      where: { isPublished: true },
-      order: { id: "ASC" },
+      // Shop: always published only, whatever `?isPublished` says.
+      where: listWhere(query, { isPublished: true }),
+      order: listOrder(query),
       skip: (page - 1) * limit, // page 1 skips 0, page 2 skips `limit`, ...
       take: limit,
     });

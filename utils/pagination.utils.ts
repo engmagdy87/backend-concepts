@@ -1,20 +1,20 @@
 import { z } from "zod";
-import { paginationSchema } from "../schemas/pagination.schema";
 
 /**
- * Reads `?page=&limit=` from `req.query`. Used by every paginated list.
+ * Reads a list's URL options (`?page=&limit=&sort=...`) from `req.query`
+ * with the given zod schema, e.g. `parseListQuery(productListSchema, req.query)`.
  * Not a middleware: Express 5's `req.query` is read-only, so the cleaned
- * numbers can't be put back on it. The controller gets them from here instead.
+ * values can't be put back on it. The controller gets them from here instead.
  */
-export function parsePagination(query: unknown) {
-  const result = paginationSchema.safeParse(query);
+export function parseListQuery<T extends z.ZodType>(schema: T, query: unknown) {
+  const result = schema.safeParse(query);
   if (!result.success) {
     return {
       ok: false as const,
       errors: z.flattenError(result.error).fieldErrors,
     };
   }
-  return { ok: true as const, ...result.data }; // { ok, page, limit }
+  return { ok: true as const, query: result.data }; // e.g. { page, limit, sort, order }
 }
 
 /**

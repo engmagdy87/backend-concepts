@@ -47,6 +47,8 @@ The first admin is created by hand (sign up, then):
 UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
 ```
 
+Demo products: `yarn seed` fills an **empty** `products` table with 48 products from 24 categories (from [DummyJSON](https://dummyjson.com)), downloads their photos into `uploads/products/`, and makes about 1 in 6 a draft. It does nothing if the table already has rows.
+
 Uploaded images are saved in `uploads/products/` (created automatically, git-ignored).
 
 Payments need a free Stripe account in **test mode**: put its secret key (`sk_test_...`, Dashboard → Developers → API keys) in `STRIPE_SECRET_KEY`. The server refuses to start without one, or with a live key. `APP_URL` is where this API runs (`http://localhost:3040`); Stripe sends the browser back there.
@@ -61,7 +63,7 @@ Paths are REST style: the URL names the thing (`/admin/products`, `/admin/users/
 
 Browsers only let a web page read answers from this API if the page's address is allowed. List the frontend addresses in `CORS_ORIGIN` (comma-separated), e.g. `CORS_ORIGIN=http://localhost:3000`. Missing → no browser page on another address can read the answers. Restart the server after changing it. Postman and curl aren't browsers, so CORS never applies to them.
 
-### Pagination
+### Lists (pagination, sorting, filtering, search)
 
 `GET /shop/products` and `GET /admin/products` return one page:
 
@@ -89,7 +91,44 @@ GET /shop/products?page=2&limit=3
 }
 ```
 
-Products are ordered by `id`. `nextPage` / `previousPage` are `null` when there is none. A page after the last one returns **200** with `data: []`. A bad `page` or `limit` (e.g. `abc`, `0`, `1.5`, `limit=500`) returns **400** `{ message: "Invalid query", errors: { field: [...] } }`.
+`nextPage` / `previousPage` are `null` when there is none. A page after the last one returns **200** with `data: []`. A bad `page` or `limit` (e.g. `abc`, `0`, `1.5`, `limit=500`) returns **400** `{ message: "Invalid query", errors: { field: [...] } }`.
+
+Sorting (both optional):
+
+```
+GET /shop/products?sort=price&order=desc
+```
+
+| Query | Rules |
+| --- | --- |
+| `sort` | `id`, `price` or `title`. Default `id` |
+| `order` | `asc` or `desc`. Default `asc` |
+
+The list is sorted first, then the page is cut from it, so keep the same `sort` on every page. Products with the same price or title come out in `id` order, so pages stay stable. Any other value (e.g. `sort=password`) returns **400**.
+
+Filtering (all optional, combine freely with sorting and paging):
+
+```
+GET /shop/products?minPrice=10&maxPrice=50&sort=price
+```
+
+| Query | Rules |
+| --- | --- |
+| `minPrice` | Number ≥ 0. Price is this or more |
+| `maxPrice` | Number ≥ 0. Price is this or less. Must not be below `minPrice` |
+| `isPublished` | `true` or `false`. **Admin list only** (`false` = drafts); the shop always shows published products |
+
+Filters change the count: `meta.totalItems` and `lastPage` count only the matching products. A bad value (`minPrice=abc`, `-1`, `minPrice` above `maxPrice`, `isPublished=yes`) returns **400**.
+
+Search (optional):
+
+```
+GET /shop/products?q=phone
+```
+
+`q` (up to 100 characters) finds products whose `title` **or** `description` contains the text, ignoring upper/lower case. `%` and `_` are plain characters, not wildcards. An empty `q` means no search; longer than 100 → **400**. Search works together with the filters, sorting and paging, and `meta.totalItems` counts only the matches.
+
+In one query: filter + search (`WHERE`) → sort (`ORDER BY`) → page (`LIMIT` / `OFFSET`).
 
 ### Validation
 
