@@ -6,7 +6,7 @@ import {
   OneToMany,
 } from "typeorm";
 import OrderItem from "./order-item.model";
-import { decimalToNumber } from "../utils/database.utils";
+import { decimalToNumber } from "../utils/number.utils";
 
 export const ORDER_STATUSES = ["pending", "paid"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];

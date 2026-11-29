@@ -1,13 +1,25 @@
-import { DataSource, ValueTransformer } from "typeorm";
+import { DataSource } from "typeorm";
+import { requireEnv } from "./env.utils";
+import User from "../models/user.model";
+import Product from "../models/product.model";
+import Cart from "../models/cart.model";
+import CartItem from "../models/cart-item.model";
+import Order from "../models/order.model";
+import OrderItem from "../models/order-item.model";
+import RefreshToken from "../models/refresh-token.model";
 
 export const AppDataSource = new DataSource({
   type: "mysql",
-  host: process.env.DB_HOST,
+  host: requireEnv("DB_HOST"),
   port: parseInt(process.env.DB_PORT || "3306", 10),
-  username: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  entities: [__dirname + "/../models/*.model.ts"],
+  username: requireEnv("DB_USER"),
+  // Not requireEnv: a local MySQL user may have an empty password.
+  password: process.env.DB_PASSWORD ?? "",
+  database: requireEnv("DB_NAME"),
+  // Listed by name, not found by a file pattern like "models/*.model.ts":
+  // after `yarn build` the files end in .js, and a pattern would find nothing.
+  // Imports work the same with tsx and node, and tsc checks them.
+  entities: [User, Product, Cart, CartItem, Order, OrderItem, RefreshToken],
   synchronize: false,
   // Query logs include parameter values (emails, password hashes), so only
   // log queries in development. Everywhere else, log errors only.
@@ -27,14 +39,5 @@ export function isDuplicateKeyError(err: unknown): boolean {
     err.code === "ER_DUP_ENTRY"
   );
 }
-
-/**
- * MySQL sends DECIMAL values back as text ("19.99") so no cents are lost.
- * This turns them into numbers when reading. Fine for prices with 2 decimals.
- */
-export const decimalToNumber: ValueTransformer = {
-  to: (value: number) => value,
-  from: (value: string | null) => (value === null ? null : Number(value)),
-};
 
 export default AppDataSource;

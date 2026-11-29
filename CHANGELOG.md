@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `yarn start:prod`: runs the compiled app (`node dist/app.js`) with `NODE_ENV=production`; `yarn build` now clears `dist/` first
+- `PORT` in `.env` (default 3040), so a host can pick the port
 - Refresh tokens: login (and `/auth/token`) also return a refresh token (random, 7 days, `REFRESH_TOKEN_EXPIRES_IN`), stored as a SHA-256 hash in the new `refresh_tokens` table (SQL in `db/schema.sql`)
 - `POST /auth/refresh`: a refresh token → a new access + refresh token; the old one is revoked (rotation). A used token sent again after a 10 s grace period revokes all of the user's refresh tokens (theft detection). Unknown, expired or used → **401**
 - `POST /auth/logout` (revoke this refresh token, always **204**) and `POST /auth/logout-all` (logged in; revoke all of the caller's refresh tokens, **204**)
@@ -46,6 +48,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `carts.userId` (`UNIQUE`, FK → `users.id` `ON DELETE CASCADE`); one cart per logged-in user. SQL in `docs/AUTH-PLAN.md`
 
 ### Fixed
+- The compiled app (`dist/`) found no TypeORM entities: the `models/*.model.ts` pattern doesn't match the built `.js` files. Entities are now listed by class name
+- Missing `DB_HOST` / `DB_USER` / `DB_NAME` stop the server at startup with a clear message, instead of failing at the first query
+- `.env.example` listed `STRIPE_SECRET_KEY` and `APP_URL` twice
 - `GET /admin/products/:id`, `GET /admin/users/:id` and `GET /shop/products/:id` returned **404** for a non-number id like `abc`; every `:id` route now returns **400** for that (and **404** only for a valid id with no row)
 - Two signups (or admin add-user) with the same email at the same moment returned **500** for the second one; MySQL's duplicate-email error now returns **409** "Email already exists". Same for update-user changing to an email someone just took (409 "Email already in use")
 - `POST /cart/items` with a non-number `productId` (e.g. `"abc"`) returned **404**; it now returns **400**

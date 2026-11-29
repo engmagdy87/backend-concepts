@@ -20,6 +20,9 @@ import { PRODUCT_IMAGES_DIR } from "./services/storage.service";
 
 const app = express();
 
+// Hosts tell the app which port to use through PORT; on your laptop it's 3040.
+const PORT = Number(process.env.PORT) || 3040;
+
 app.disable("x-powered-by"); // don't tell clients which framework we run
 
 // CORS: which websites may call this API from a browser (list in .env CORS_ORIGIN).
@@ -98,9 +101,9 @@ app.use(
 async function start() {
   await AppDataSource.initialize();
   // app.listen returns Node's HTTP server; Socket.IO attaches to it (same port).
-  const httpServer = app.listen(3040);
+  const httpServer = app.listen(PORT);
   initSocket(httpServer);
-  console.log("Server is running on port 3040 (HTTP + Socket.IO)");
+  console.log(`Server is running on port ${PORT} (HTTP + Socket.IO)`);
 }
 
 start().catch((err) => {

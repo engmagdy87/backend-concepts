@@ -1,3 +1,5 @@
+import type { ValueTransformer } from "typeorm";
+
 export function isPositiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
@@ -13,3 +15,12 @@ export function parseId(value: unknown): number | null {
   }
   return null;
 }
+
+/**
+ * MySQL sends DECIMAL values back as text ("19.99") so no cents are lost.
+ * This turns them into numbers when reading. Fine for prices with 2 decimals.
+ */
+export const decimalToNumber: ValueTransformer = {
+  to: (value: number) => value,
+  from: (value: string | null) => (value === null ? null : Number(value)),
+};

@@ -32,7 +32,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## In progress
 
-- Nothing in progress.
+- **Deployment chapter (course section 29), started 2026-11-29:** the user un-skipped it. Plan in `docs/DEPLOY-PLAN.md` (course vs market vs repo, 7 steps). Step 1 (settings + production build) done, not committed; waiting for the user to test. Next: step 2 (Helmet).
 
 ## Decisions
 
@@ -57,7 +57,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 - **Postman + API docs:** on every endpoint change, update the local Postman file, then do a cloud full replace (check the cloud for the user's own app edits first and merge them in), and update `openapi/document.ts`. The key is in `~/.cursor/mcp.json`; use it only with the user's OK.
 - **Docs with code:** CHANGELOG + LEARNING go in the same commit as finished features.
 - **Stray server process:** if code changes don't show up, check port 3040 (`lsof -i :3040`). On 2026-11-29 an orphaned old `tsx app.ts` held the port and nodemon's restarts failed silently; Claude Code isn't allowed to kill it, the user does.
-- **Deployment course section:** skipped on purpose until the project is finished (user, 2026-11-29).
+- **Deployment course section:** was skipped, then started by the user on 2026-11-29 (see In progress).
 - **Course-driven chapters:** the user pastes each course section; write a `docs/<TOPIC>-PLAN.md` mapping lectures → steps, build one step at a time, tag each section `chapter-<topic>`.
 
 ## Blocked / open

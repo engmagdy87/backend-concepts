@@ -4,6 +4,14 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Settings and a production build
+
+- Settings come from the **environment** (`process.env`), not the code. `.env` is only a convenience for your laptop; a host sets the same names in its dashboard. Check the required ones at startup, so a missing one stops the server with a clear message instead of a 500 later.
+- Hosts choose the port: read `PORT`, with a local default.
+- Development runs `.ts` files with `tsx`; production runs the `.js` that `tsc` writes into `dist/`. Anything that searches for files by name (`models/*.model.ts`) can break between the two. Listing the entity classes by import works in both, and `tsc` checks it.
+- A **circular import** (`database.utils` ↔ models) can hand a decorator a value that doesn't exist yet. `decimalToNumber` moved to `number.utils`, which imports nothing from the app.
+- Run the production build locally once (`yarn build && yarn start:prod`) before deploying.
+
 ## 2026-11-29 — Logout with refresh tokens
 
 - A JWT can't be "deleted": the server never stores it, it only checks the signature. To log out, the server must remember something. The common professional answer: **short access tokens + refresh tokens stored on the server**. Logout revokes the refresh token; the access token is left to expire (at most 15 min), a window teams accept on purpose.

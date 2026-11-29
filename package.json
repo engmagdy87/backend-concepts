@@ -16,7 +16,8 @@
   },
   "scripts": {
     "start": "NODE_ENV=development nodemon --ext ts,json --exec tsx app.ts",
-    "build": "tsc",
+    "build": "rm -rf dist && tsc",
+    "start:prod": "NODE_ENV=production node dist/app.js",
     "seed": "tsx db/seed-products.ts"
   },
   "dependencies": {

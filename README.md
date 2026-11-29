@@ -24,12 +24,13 @@ cp .env.example .env   # fill in DB_*, JWT_SECRET, STRIPE_SECRET_KEY, APP_URL, C
 yarn start
 ```
 
-The server listens on [http://localhost:3040](http://localhost:3040). It refuses to start if `JWT_SECRET` is missing or shorter than 32 characters, or `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN` is missing or invalid.
+The server listens on [http://localhost:3040](http://localhost:3040) (or `PORT` from `.env`). It refuses to start if `DB_HOST` / `DB_USER` / `DB_NAME` are missing, `JWT_SECRET` is missing or shorter than 32 characters, or `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN` is missing or invalid.
 
 | Script | What it does |
 | --- | --- |
 | `yarn start` | Run `app.ts` with `tsx` and reload on `.ts` / `.json` changes. Sets `NODE_ENV=development`, which turns on SQL query logs (without it, only errors are logged) |
-| `yarn build` | Compile TypeScript to `dist/` |
+| `yarn build` | Delete `dist/` and compile TypeScript into it again |
+| `yarn start:prod` | Run the compiled app (`node dist/app.js`) with `NODE_ENV=production` (no SQL query logs). Run `yarn build` first. Try it locally once before deploying |
 
 ### Database
 

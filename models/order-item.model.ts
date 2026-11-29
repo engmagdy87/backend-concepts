@@ -6,7 +6,7 @@ import {
   JoinColumn,
 } from "typeorm";
 import Order from "./order.model";
-import { decimalToNumber } from "../utils/database.utils";
+import { decimalToNumber } from "../utils/number.utils";
 
 /**
  * One product line in an order. Title and price are copied from the product
