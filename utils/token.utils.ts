@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { TokenPayload } from "../types/auth.types";
 import { isUserRole } from "../types/user.types";
@@ -19,6 +20,13 @@ export const JWT_EXPIRES_IN = Number(requireEnv("JWT_EXPIRES_IN"));
 
 if (!Number.isInteger(JWT_EXPIRES_IN) || JWT_EXPIRES_IN <= 0) {
   throw new Error("JWT_EXPIRES_IN must be a positive number of seconds");
+}
+
+/** How long a refresh token lives, in seconds (from `.env`, e.g. 604800 = 7 days). */
+export const REFRESH_TOKEN_EXPIRES_IN = Number(requireEnv("REFRESH_TOKEN_EXPIRES_IN"));
+
+if (!Number.isInteger(REFRESH_TOKEN_EXPIRES_IN) || REFRESH_TOKEN_EXPIRES_IN <= 0) {
+  throw new Error("REFRESH_TOKEN_EXPIRES_IN must be a positive number of seconds");
 }
 
 export const signToken = (payload: TokenPayload): string =>
@@ -48,3 +56,19 @@ export const verifyToken = (token: string): TokenPayload | null => {
     return null;
   }
 };
+
+/**
+ * A new refresh token: 32 random bytes as URL-safe text (43 characters).
+ * Not a JWT: the server looks it up in the database anyway, so it needs no
+ * signature or payload. Too random to guess.
+ */
+export const generateRefreshToken = (): string =>
+  randomBytes(32).toString("base64url");
+
+/**
+ * SHA-256 of a refresh token, as 64 hex characters (what the table stores).
+ * A fast hash is fine here, unlike passwords (bcrypt): the token is long and
+ * random, so trying guesses is hopeless anyway.
+ */
+export const hashRefreshToken = (token: string): string =>
+  createHash("sha256").update(token).digest("hex");

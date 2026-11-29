@@ -112,8 +112,8 @@ Why roles are here and not "later": signup is public, so "any logged-in user" me
 
 | Item | Why later |
 | --- | --- |
-| **Logout** | With JWT-only, client drops the token; real revoke needs a server denylist or sessions |
-| **Refresh token / server session** | Short access JWT + revoke / “logout all devices” |
+| **Logout** | ✅ Done 2026-11-29 with refresh tokens: `docs/REFRESH-PLAN.md` |
+| **Refresh token / server session** | ✅ Refresh tokens done 2026-11-29 (rotation, reuse detection, logout, logout-all): `docs/REFRESH-PLAN.md` |
 | **Session cookie instead of JWT** | Better browser-shop default once you care about cookies + logout |
 | **Password reset / email verify** | Real product; extra tables + mail |
 | **Guest cart** | Removed. A cart exists only after signup or login |

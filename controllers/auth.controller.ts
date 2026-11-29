@@ -1,8 +1,18 @@
 import { Request, Response } from "express";
-import type { SignupBody, LoginBody, TokenRequestBody } from "../types/auth.types";
+import type {
+  SignupBody,
+  LoginBody,
+  TokenRequestBody,
+  RefreshTokenBody,
+} from "../types/auth.types";
 import { JWT_EXPIRES_IN } from "../utils/token.utils";
 import {
+  revokeAllRefreshTokens,
+  revokeRefreshToken,
+} from "../services/refresh-token.service";
+import {
   loginService,
+  refreshService,
   meService,
   signupService,
 } from "../services/auth.service";
@@ -62,7 +72,51 @@ export const token = async (
     access_token: loginResponse.accessToken,
     token_type: "bearer",
     expires_in: JWT_EXPIRES_IN,
+    refresh_token: loginResponse.refreshToken,
   });
+};
+
+/**
+ * Trade a refresh token for a new pair. The old refresh token stops working.
+ * Every failure (unknown, expired, already used, lost a race) gets the same
+ * 401, so a caller learns nothing about which tokens exist. → log in again.
+ */
+export const refresh = async (
+  req: Request<unknown, unknown, RefreshTokenBody>,
+  res: Response,
+) => {
+  const tokens = await refreshService(req.body.refreshToken);
+
+  if (!tokens) {
+    return res.status(401).json({ message: "Invalid or expired refresh token" });
+  }
+
+  res.json({ message: "Tokens refreshed", data: tokens });
+};
+
+/**
+ * Log out this device: its refresh token stops working, so no new access
+ * tokens can be made. Always 204, even for an unknown or already revoked
+ * token: logging out should always "work", and the answer must not tell a
+ * caller whether a token exists. The client deletes both tokens.
+ */
+export const logout = async (
+  req: Request<unknown, unknown, RefreshTokenBody>,
+  res: Response,
+) => {
+  await revokeRefreshToken(req.body.refreshToken);
+  res.status(204).send();
+};
+
+/**
+ * Log out every device of the logged-in user: all their refresh tokens stop
+ * working, so no device can get a new access token. Needs a valid access
+ * token (requireAuth), so a stranger can't log you out. Access tokens already
+ * handed out still work until they expire (at most `JWT_EXPIRES_IN`).
+ */
+export const logoutAll = async (req: Request, res: Response) => {
+  await revokeAllRefreshTokens(req.user!.userId);
+  res.status(204).send();
 };
 
 export const me = async (req: Request, res: Response) => {

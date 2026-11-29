@@ -4,6 +4,7 @@ import { UserOutput } from "../types/user.types";
 import { verifyPassword } from "../utils/password.utils";
 import { signToken } from "../utils/token.utils";
 import { createUserService } from "./user.service";
+import { issueRefreshToken, consumeRefreshToken } from "./refresh-token.service";
 
 export const signupService = async (
   userData: SignupBody,
@@ -19,12 +20,40 @@ export const loginService = async ({
   const isPasswordValid = await verifyPassword(password, user.password);
   if (!isPasswordValid) return null;
 
-  const token = signToken({
+  return issueTokens(user);
+};
+
+/**
+ * A new access token + a new refresh token for a user.
+ * Used by login and by refresh. Each login gets its own refresh token, so
+ * each device can be logged out alone.
+ */
+const issueTokens = async (user: User): Promise<LoginResponse> => {
+  const accessToken = signToken({
     userId: user.id,
     email: user.email,
     role: user.role,
   });
-  return { accessToken: token };
+  const refreshToken = await issueRefreshToken(user.id);
+  return { accessToken, refreshToken };
+};
+
+/**
+ * `POST /auth/refresh`: trade a refresh token for a new pair.
+ * The old refresh token is used up (see `consumeRefreshToken`).
+ * The user is read again, so a changed role (or a deleted user) counts now,
+ * not whatever the old access token said. null → 401.
+ */
+export const refreshService = async (
+  refreshToken: string,
+): Promise<LoginResponse | null> => {
+  const used = await consumeRefreshToken(refreshToken);
+  if (!used.ok) return null;
+
+  const user = await User.fetchUserById(used.userId);
+  if (!user) return null;
+
+  return issueTokens(user);
 };
 
 export const meService = async (userId: number): Promise<UserOutput | null> =>

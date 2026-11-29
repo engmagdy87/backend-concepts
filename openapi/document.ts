@@ -2,7 +2,13 @@ import { z } from "zod";
 import { createDocument, type ZodOpenApiResponseObject } from "zod-openapi";
 import { productSchema } from "../schemas/product.schema";
 import { productListFields } from "../schemas/product-list.schema";
-import { userSchema, addUserSchema, loginSchema, tokenRequestSchema } from "../schemas/user.schema";
+import {
+  userSchema,
+  addUserSchema,
+  loginSchema,
+  tokenRequestSchema,
+  refreshTokenSchema,
+} from "../schemas/user.schema";
 import { cartItemSchema } from "../schemas/cart.schema";
 import {
   messageSchema,
@@ -104,11 +110,11 @@ export const openApiDocument = createDocument({
     description: `Express + TypeScript learning project: a small shop.
 
 - **Shop**: published products, public.
-- **Auth**: sign up, log in (returns a JWT), \`/auth/me\`.
+- **Auth**: sign up, log in (returns an access token for 15 min and a refresh token for 7 days), refresh, log out, \`/auth/me\`.
 - **Cart, Checkout, Orders**: need a login token.
 - **Admin**: needs an **admin** token.
 
-**Logging in here:** under **Authentication**, pick **login**, type your email and password, and click **Authorize**. Every locked endpoint then sends the token. It lasts 15 minutes; Authorize again after that. (Or pick **bearerAuth** and paste a token from *Log in*.)
+**Logging in here:** under **Authentication**, pick **login**, type your email and password, and click **Authorize**. Every locked endpoint then sends the token. It lasts 15 minutes; click Authorize again after that (or use *Refresh tokens* with the refresh token from *Log in*). (Or pick **bearerAuth** and paste a token from *Log in*.)
 
 Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) are not part of this page; see the README.`,
   },
@@ -181,10 +187,17 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
       post: {
         tags: ["Auth"],
         summary: "Log in",
-        description: "Returns a JWT. Send it as `Authorization: Bearer <accessToken>`.",
+        description:
+          "Returns two tokens. `accessToken` (JWT, 15 min): send it as `Authorization: Bearer <accessToken>`. `refreshToken` (7 days): keep it, and use it to get a new pair from *Refresh* when the access token expires, and to log out. Each login is a separate \"device\".",
         requestBody: { content: { "application/json": { schema: loginSchema } } },
         responses: {
-          "200": withData("Logged in", z.object({ accessToken: z.string() })),
+          "200": withData(
+            "Logged in",
+            z.object({
+              accessToken: z.string().meta({ description: "JWT, 15 minutes" }),
+              refreshToken: z.string().meta({ description: "Random text, 7 days. Keep it secret." }),
+            }),
+          ),
           "400": invalidBody,
           "401": message("Invalid email or password"),
         },
@@ -203,13 +216,57 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
             z.object({
               access_token: z.string(),
               token_type: z.literal("bearer"),
-              expires_in: z.number().int().meta({ description: "Seconds until the token expires" }),
+              expires_in: z.number().int().meta({ description: "Seconds until the access token expires" }),
+              refresh_token: z.string().meta({ description: "Same as `refreshToken` from Log in" }),
             }),
           ),
           "400": json(
             "Wrong email or password (`invalid_grant`), or a bad form (`Invalid body`)",
             z.union([z.object({ error: z.string(), error_description: z.string() }), validationErrorSchema]),
           ),
+        },
+      },
+    },
+    "/auth/refresh": {
+      post: {
+        tags: ["Auth"],
+        summary: "Refresh tokens",
+        description:
+          "When the access token has expired (401), send the refresh token to get a **new pair**. The refresh token you sent stops working (rotation): always keep the newest one. Sending an already-used refresh token again logs that user out on every device. No access token needed.",
+        requestBody: { content: { "application/json": { schema: refreshTokenSchema } } },
+        responses: {
+          "200": withData(
+            "Tokens refreshed",
+            z.object({ accessToken: z.string(), refreshToken: z.string() }),
+          ),
+          "400": invalidBody,
+          "401": message("Invalid or expired refresh token (unknown, expired, or already used) → log in again"),
+        },
+      },
+    },
+    "/auth/logout": {
+      post: {
+        tags: ["Auth"],
+        summary: "Log out (this device)",
+        description:
+          "Revokes this refresh token, so no new access tokens can be made with it. Then delete both tokens on the client. The access token itself keeps working until it expires (at most 15 minutes). Always 204, also for an unknown or already used token. No access token needed.",
+        requestBody: { content: { "application/json": { schema: refreshTokenSchema } } },
+        responses: {
+          "204": { description: "Logged out (no body)" },
+          "400": invalidBody,
+        },
+      },
+    },
+    "/auth/logout-all": {
+      post: {
+        tags: ["Auth"],
+        summary: "Log out all devices",
+        description:
+          "Revokes every refresh token of the logged-in user, so no device can get a new access token. Access tokens already handed out keep working until they expire (at most 15 minutes). Needs a valid access token. No body.",
+        security: loggedIn,
+        responses: {
+          "204": { description: "All devices logged out (no body)" },
+          "401": unauthorized,
         },
       },
     },

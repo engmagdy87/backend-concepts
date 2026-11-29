@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Refresh tokens: login (and `/auth/token`) also return a refresh token (random, 7 days, `REFRESH_TOKEN_EXPIRES_IN`), stored as a SHA-256 hash in the new `refresh_tokens` table (SQL in `db/schema.sql`)
+- `POST /auth/refresh`: a refresh token → a new access + refresh token; the old one is revoked (rotation). A used token sent again after a 10 s grace period revokes all of the user's refresh tokens (theft detection). Unknown, expired or used → **401**
+- `POST /auth/logout` (revoke this refresh token, always **204**) and `POST /auth/logout-all` (logged in; revoke all of the caller's refresh tokens, **204**)
 - API docs: `GET /docs` (Scalar page with Test Request) and `GET /openapi.json` (OpenAPI 3.1). Built in `openapi/` from the same zod schemas the routes use (`zod-openapi`, `@scalar/express-api-reference`)
 - `POST /auth/token`: the same login as an OAuth2 "password" form (`grant_type`, `username`, `password` → `{ access_token, token_type, expires_in }`; wrong credentials → 400 `invalid_grant`). Powers the **Authorize** button on `/docs`, which then sends the token on every locked endpoint and keeps it after a reload
 - Search on the product lists: `?q=` (up to 100 characters) matches `title` or `description`, any case, together with filters, sorting and paging. `%` / `_` are searched as plain text. The shop list never returns drafts, even by exact title

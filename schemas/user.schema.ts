@@ -39,3 +39,8 @@ export const tokenRequestSchema = z.object({
   username: z.string().trim().min(1),
   password: z.string().min(1),
 });
+
+/** `POST /auth/refresh` (and later logout): the refresh token from login. */
+export const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(1).max(200),
+});

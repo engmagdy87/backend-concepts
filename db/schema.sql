@@ -7,7 +7,8 @@
 --   mysql -u root -p <db_name> < db/schema.sql
 --
 -- Tables are in dependency order: a table comes after the tables its
--- foreign keys point to (users → products → carts → cart_items → orders → order_items).
+-- foreign keys point to (users → products → carts → cart_items → orders → order_items
+-- → refresh_tokens).
 --
 -- When you change a table, change it here too, so this file always matches
 -- the models in `models/`.
@@ -85,4 +86,19 @@ CREATE TABLE `order_items` (
   KEY `fk_order_items_product` (`productId`),
   CONSTRAINT `fk_order_items_order` FOREIGN KEY (`orderId`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_order_items_product` FOREIGN KEY (`productId`) REFERENCES `products` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One row per logged-in "device". Only the SHA-256 hash of the refresh token
+-- is stored. revokedAt is set by refresh (rotation) and logout.
+CREATE TABLE `refresh_tokens` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `userId` int unsigned NOT NULL,
+  `tokenHash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `expiresAt` datetime NOT NULL,
+  `revokedAt` datetime DEFAULT NULL,
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_refresh_tokens_hash` (`tokenHash`),
+  KEY `fk_refresh_tokens_user` (`userId`),
+  CONSTRAINT `fk_refresh_tokens_user` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

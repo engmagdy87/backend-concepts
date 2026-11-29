@@ -4,6 +4,17 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Logout with refresh tokens
+
+- A JWT can't be "deleted": the server never stores it, it only checks the signature. To log out, the server must remember something. The common professional answer: **short access tokens + refresh tokens stored on the server**. Logout revokes the refresh token; the access token is left to expire (at most 15 min), a window teams accept on purpose.
+- Access token = shown on every request, checked by signature only (fast). Refresh token = used only to get a new pair (`/auth/refresh`) and to log out, looked up in the database.
+- Store only a **hash** of the refresh token (SHA-256), like a password, so a leaked table can't log anyone in. A fast hash is fine because the token is random and long; bcrypt's salt would also make `WHERE tokenHash = ?` impossible.
+- `expiresAt` is set once at creation (the clock's limit); `revokedAt` records an action that ended it early (rotation, logout, logout-all, theft, expired-and-used). Usable = `revokedAt IS NULL AND expiresAt > NOW()`.
+- **Rotation**: each refresh revokes the used token and returns a new one. **Reuse detection**: an old token coming back means someone has a copy → revoke all of the user's tokens.
+- Testing found the catch: parallel refreshes (two tabs, a retry) look like theft and logged the honest winner out. Fix: a 10 s **grace period** (Auth0 "reuse interval"). And check expiry **before** reuse, so an expired token never sets off the alarm.
+- "Only one request wins" again: `UPDATE … WHERE id = ? AND revokedAt IS NULL`, then check `affected = 1`.
+- Later: refresh token in an `HttpOnly` cookie (+ CSRF), a cleanup job for old rows (+ an index on `expiresAt`), close open sockets on logout.
+
 ## 2026-11-29 — API docs with OpenAPI and Scalar
 
 - **OpenAPI** (the spec once called "Swagger") is one file that describes every endpoint: paths, options, bodies, responses, which ones need a token. Tools read it: docs pages, Postman Import, client code generators, mock servers.

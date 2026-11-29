@@ -9,7 +9,7 @@ The agent **decides** whether the current work is a new learning chapter. Do not
 
 Existing chapters: `chapter-json` → `chapter-mysql-products` → `chapter-mysql2` → `chapter-typeorm`. Next expected era: Prisma → `chapter-prisma`.
 
-Auth is tagged in **stages** (see `docs/AUTH-PLAN.md` → Stages): `chapter-auth-users` → `chapter-auth-jwt` → `chapter-auth-cart`. Tag each stage on the commit that finishes it; work inside a stage is not a new tag.
+Auth is tagged in **stages** (see `docs/AUTH-PLAN.md` → Stages): `chapter-auth-users` → `chapter-auth-jwt` → `chapter-auth-cart` → `chapter-auth-refresh` (refresh tokens + logout). Tag each stage on the commit that finishes it; work inside a stage is not a new tag.
 
 ## When to tag (yes)
 

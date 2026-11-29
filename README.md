@@ -24,7 +24,7 @@ cp .env.example .env   # fill in DB_*, JWT_SECRET, STRIPE_SECRET_KEY, APP_URL, C
 yarn start
 ```
 
-The server listens on [http://localhost:3040](http://localhost:3040). It refuses to start if `JWT_SECRET` is missing or shorter than 32 characters, or `JWT_EXPIRES_IN` is missing or invalid.
+The server listens on [http://localhost:3040](http://localhost:3040). It refuses to start if `JWT_SECRET` is missing or shorter than 32 characters, or `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN` is missing or invalid.
 
 | Script | What it does |
 | --- | --- |
@@ -167,8 +167,11 @@ Every request body is checked against a [zod](https://zod.dev) schema (`schemas/
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/auth/signup` | Create a `customer` account (`201`; `409` if the email exists) |
-| `POST` | `/auth/login` | Returns `{ data: { accessToken } }` (`401` "Invalid email or password") |
+| `POST` | `/auth/login` | Returns `{ data: { accessToken, refreshToken } }` (`401` "Invalid email or password") |
 | `POST` | `/auth/token` | The same login as an OAuth2 "password" form, for docs tools (see below) |
+| `POST` | `/auth/refresh` | `{ refreshToken }` → a new pair; the old refresh token stops working (`401` if unknown, expired or used) |
+| `POST` | `/auth/logout` | `{ refreshToken }` → revokes it (`204`, always) |
+| `POST` | `/auth/logout-all` | Revokes every refresh token of the caller (needs `Authorization: Bearer <token>`, `204`) |
 | `GET` | `/auth/me` | The caller's own user (needs `Authorization: Bearer <token>`) |
 
 Signup body (`role` is dropped if sent — signup is always `customer`):
@@ -192,6 +195,13 @@ Login body:
 ```
 
 The access token is a JWT (`{ userId, email, role }`, HS256, `JWT_EXPIRES_IN` seconds — 15 minutes by default). Send it as `Authorization: Bearer <token>`. `401` = missing, malformed, invalid, or expired token. User responses never include `password`.
+
+**Refresh tokens and logout.** Login also returns a `refreshToken`: 32 random bytes as text, valid for `REFRESH_TOKEN_EXPIRES_IN` seconds (7 days). Only its SHA-256 hash is stored, in `refresh_tokens` (one row per login, i.e. per device).
+
+- Access token expired (401)? `POST /auth/refresh { "refreshToken": "..." }` returns a new access token **and** a new refresh token. The one you sent is revoked (rotation), so always keep the newest.
+- Refresh token expired or revoked → 401 "Invalid or expired refresh token" → log in again.
+- An already used refresh token sent again **after 10 seconds** looks like a stolen copy: every refresh token of that user is revoked. Within 10 s (two tabs, a retry) it's only refused.
+- `POST /auth/logout` revokes one refresh token (this device); `POST /auth/logout-all` revokes all of the caller's. Both answer 204. Access tokens already handed out keep working until they expire (at most 15 minutes), which is why they're short. Clients delete both tokens on logout.
 
 `POST /auth/token` is the same login in the standard OAuth2 "password" format, which API docs pages use for their **Authorize** button. It takes a form (`application/x-www-form-urlencoded`), not JSON, and answers with `access_token` at the top level:
 
