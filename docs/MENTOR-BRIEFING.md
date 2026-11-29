@@ -1,6 +1,6 @@
 # Mentor briefing — what was finished
 
-TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-11-29: 79 commits, 15 released chapters.
+TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-11-30: 87 commits, 15 released chapters.
 
 Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases
 
@@ -11,7 +11,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | API | 30 operations, documented at `/docs` (Scalar) from `/openapi.json` (built from the zod schemas) |
 | Auth | Access JWT (15 min, Bearer) + refresh token (7 days, stored as SHA-256 hash, rotated) |
 | Roles | `customer` (default) / `admin` (first admin by SQL) |
-| Tests | Manual (Postman collection, 44 requests, synced to Postman cloud). Automated tests were dropped for now |
+| Tests | Manual (Postman collection, 44 requests, synced to Postman cloud). GitHub CI on every push: `--immutable` install, `tsc`, build, security audit. No automated tests yet |
 
 ## Eras 1–3 (Aug – Nov)
 
@@ -43,6 +43,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | (no tag) Schema file | `db/schema.sql` rebuilds the whole DB | Every table change goes into this file too |
 | `chapter-auth-refresh` | Refresh tokens, `/auth/refresh` (rotation), logout, logout on all devices | Hash stored, not the token; reuse after a 10 s grace → revoke all; expiry checked before reuse |
 | `chapter-production-ready` | Settings checked at startup, production build, Helmet, compression, request logs, `/health`, clean shutdown, `TRUST_PROXY` | Course vs market balanced (see below) |
+| (no tag) Gaps before going public | Security fixes (`proxy-addr` critical, `body-parser` high, `qs`), rate limits on login + sign-up, Node 22 pinned, GitHub Actions CI | Only failed logins count (10 / IP / 15 min, login + token share one count); no limit on refresh (random 256-bit token); CI builds like the host |
 
 ## Production-ready: course vs what was done
 
@@ -55,6 +56,8 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | Logs | morgan → file | morgan → stdout | Hosts collect stdout; files vanish on redeploy |
 | HTTPS | Self-signed cert in Node | Host / proxy does HTTPS; `TRUST_PROXY` setting | TLS termination is the market norm |
 | Not in course | | `/health` (DB check, 503) + clean SIGTERM shutdown | Hosts health-check and stop the app on every deploy |
+| Not in course | | Rate limits on login and sign-up (429) | A public login URL gets password-guessing bots within hours |
+| Not in course | | Dependency audit + fixes, Node 22 pinned, GitHub CI | Critical/high advisories in packages every request uses; same Node and build as the host |
 
 ## Concepts covered (recent chapters)
 
@@ -68,7 +71,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 ## Questions for my mentor
 
 1. **Money type:** `products.price` is `DOUBLE`, orders use `DECIMAL(10,2)`. Fix now, or during the Prisma move?
-2. **Tests:** automated tests were dropped to keep moving. Is that a risk worth fixing before Prisma?
+2. **Tests:** automated tests were dropped to keep moving. CI now runs on every push, so tests would be one more step there. Is that a risk worth fixing before Prisma?
 3. **Free hosting:** Cloudflare quick tunnel first, then Render (free) + TiDB Cloud (MySQL-compatible)? Or something else?
 4. **Payments:** success is confirmed on the redirect (`sessions.retrieve`), no webhooks yet. Add webhooks before deploying?
 5. **Refresh token** in the JSON body (not an HttpOnly cookie), because there's no browser frontend yet. OK for now?
@@ -76,7 +79,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 
 ## Later (parked on purpose)
 
-Docker, rate limiting on `/auth/*`, JSON logs (pino) + request id, Sentry, CI/CD, Stripe webhooks, R2 for uploads, cart lost-update fix (H5), HttpOnly refresh cookie, full-text search.
+Docker, JSON logs (pino) + request id, Sentry, auto-deploy (CD), login limits per account + shared Redis store, Stripe webhooks, R2 for uploads, cart lost-update fix (H5), HttpOnly refresh cookie, full-text search.
 
 ---
 
