@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `GET /health`: `200 { status: "ok" }` when the database answers, `503 { status: "error" }` when it doesn't. Not in the request log
+- Clean shutdown on `SIGTERM` / `SIGINT`: open requests finish, sockets disconnect, MySQL closes, then exit (forced after 10 s)
 - Request logs with `morgan` to stdout: `dev` format in development, `combined` (Apache style) otherwise. No headers or bodies, so no tokens or passwords
 - Gzip compression (`compression`) for answers over 1 KB when the client accepts it; images and PDFs are skipped
 - Security headers on every response with `helmet` (replaces `app.disable("x-powered-by")`). `/images/*` allows other sites to show the images (`Cross-Origin-Resource-Policy: cross-origin`); `/docs` has a looser Content-Security-Policy for Scalar's script

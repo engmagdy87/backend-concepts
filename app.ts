@@ -41,7 +41,13 @@ app.use(compression());
 // redeploy. "dev" is short and colored; "combined" is the standard Apache
 // format (IP, time, request, status, size, referrer, browser).
 // Neither prints headers or bodies, so tokens and passwords never get logged.
-app.use(morgan(process.env.NODE_ENV === "development" ? "dev" : "combined"));
+// /health is skipped: hosts call it every few seconds, which would bury the
+// real requests.
+app.use(
+  morgan(process.env.NODE_ENV === "development" ? "dev" : "combined", {
+    skip: (req) => req.url === "/health",
+  }),
+);
 
 // CORS: which websites may call this API from a browser (list in .env CORS_ORIGIN).
 app.use(cors({ origin: allowedOrigins }));
@@ -60,6 +66,20 @@ app.use(
   helmet.crossOriginResourcePolicy({ policy: "cross-origin" }),
   express.static(PRODUCT_IMAGES_DIR),
 );
+
+// Health check for the host (and uptime monitors): "is this app alive and can
+// it reach the database?" 200 = yes; 503 = alive but the database doesn't
+// answer, so the host can restart it or stop sending it traffic. No details
+// in the answer; the reason goes to the server log.
+app.get("/health", async (_req, res) => {
+  try {
+    await AppDataSource.query("SELECT 1");
+    res.json({ status: "ok" });
+  } catch (err) {
+    console.error("Health check: database not reachable", err);
+    res.status(503).json({ status: "error" });
+  }
+});
 
 app.use("/admin", requireAuth, requireAdmin, adminRoutes);
 app.use("/shop", shopRoutes);
@@ -135,8 +155,39 @@ async function start() {
   await AppDataSource.initialize();
   // app.listen returns Node's HTTP server; Socket.IO attaches to it (same port).
   const httpServer = app.listen(PORT);
-  initSocket(httpServer);
+  const io = initSocket(httpServer);
   console.log(`Server is running on port ${PORT} (HTTP + Socket.IO)`);
+
+  // Clean shutdown. A host sends SIGTERM before it stops the app (on every
+  // redeploy); Ctrl+C sends SIGINT. Instead of dying mid-request:
+  // stop taking new requests, let open ones finish, close sockets and the
+  // database, then exit.
+  let shuttingDown = false;
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) return; // a second Ctrl+C while closing
+    shuttingDown = true;
+    console.log(`${signal} received: shutting down`);
+
+    // If something hangs, don't wait forever (hosts force-kill after ~10–30 s).
+    setTimeout(() => {
+      console.error("Shutdown took too long, forcing exit");
+      process.exit(1);
+    }, 10_000).unref();
+
+    try {
+      // Disconnects every socket, then closes the HTTP server: no new
+      // requests, and it waits for the open ones to finish.
+      await io.close();
+      await AppDataSource.destroy();
+      console.log("Shutdown complete");
+      process.exit(0);
+    } catch (err) {
+      console.error("Shutdown failed", err);
+      process.exit(1);
+    }
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
 start().catch((err) => {

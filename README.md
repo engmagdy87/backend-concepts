@@ -88,6 +88,12 @@ Answers over 1 KB are gzipped (`compression`) when the client sends `Accept-Enco
 
 One line per request in the terminal (`morgan`, to stdout, no log file). `yarn start` (development) prints the short `dev` format: `GET /shop/products 200 17.5 ms - 826`. Anything else (`yarn start:prod`) prints the standard `combined` format with IP, time, user agent: `::1 - - [29/Nov/2026:01:43:11 +0000] "GET /shop/products HTTP/1.1" 200 826 "-" "curl/8.7.1"`. Headers and bodies are never logged, so tokens and passwords stay out of the logs. Socket.IO connections aren't HTTP requests here; they keep their own `socket connected` lines.
 
+### Health check and shutdown
+
+`GET /health` (public) → `200 { "status": "ok" }` when the app runs and MySQL answers (`SELECT 1`), `503 { "status": "error" }` when it doesn't (the reason goes to the server log only). Hosts and uptime monitors call it every few seconds, so it's left out of the request log.
+
+On `SIGTERM` (a host stopping the app, e.g. on redeploy) or `SIGINT` (Ctrl+C), the server stops taking new requests, lets open ones finish, disconnects sockets, closes MySQL and exits. If that takes over 10 s, it exits anyway.
+
 ### Lists (pagination, sorting, filtering, search)
 
 `GET /shop/products` and `GET /admin/products` return one page:

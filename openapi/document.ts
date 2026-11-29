@@ -127,6 +127,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
     { name: "Orders", description: "Your orders. Login needed." },
     { name: "Admin: products", description: "All products, drafts included. Admin token needed." },
     { name: "Admin: users", description: "Manage users. Admin token needed." },
+    { name: "System", description: "For hosts and monitors. No login." },
   ],
   components: {
     securitySchemes: {
@@ -146,6 +147,18 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
     },
   },
   paths: {
+    // ---------------- System ----------------
+    "/health": {
+      get: {
+        tags: ["System"],
+        summary: "Health check",
+        description: "Is the app running and can it reach the database? Hosts and uptime monitors call this every few seconds. Not in the request log.",
+        responses: {
+          "200": json("Running, database answers", z.object({ status: z.literal("ok") })),
+          "503": json("Running, but the database doesn't answer", z.object({ status: z.literal("error") })),
+        },
+      },
+    },
     // ---------------- Shop ----------------
     "/shop/products": {
       get: {

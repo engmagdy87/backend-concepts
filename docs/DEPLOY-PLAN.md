@@ -49,11 +49,12 @@ Course section 29, "Deploying our App". The course shows the classic way (dotenv
 - Test: one line per request in the terminal.
 - Done: `morgan@1.12` after compression. Tested by Claude Code on spare ports: dev (`tsx`, 3042) prints `GET /shop/products?limit=2 200 17.504 ms - 826`; the production build (3041) prints the `combined` line. A login sent with `Authorization: Bearer SECRET-TOKEN` and password `SECRET-PASSWORD` → neither appears in either log.
 
-### 5. Health check and clean shutdown (not in the course)
+### 5. Health check and clean shutdown (not in the course) ✅ (2026-11-29)
 
 - `GET /health` → `200 { status: "ok" }` (checks the DB with `SELECT 1`; DB down → 503).
 - On `SIGTERM`: stop taking new requests, finish open ones, close Socket.IO and the DB, then exit.
 - Test: `/health`; `kill -TERM <pid>` logs a clean shutdown.
+- Done: `/health` in `app.ts` (skipped by morgan), shutdown on `SIGTERM` + `SIGINT` with `io.close()` (closes the HTTP server too) → `AppDataSource.destroy()`, forced exit after 10 s. OpenAPI tag "System", Postman folder "System" → "Health check". Tested by Claude Code on the built app (port 3041): 200; DB cut through a TCP relay → 503; SIGTERM with a socket connected → "server shutting down", exit 0; a slow request sent before SIGTERM still got its answer; new requests refused.
 
 ### 6. HTTPS (457, 458)
 

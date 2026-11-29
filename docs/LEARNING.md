@@ -4,6 +4,13 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Health check and clean shutdown
+
+- A **health check** is a URL the host calls every few seconds. 200 → keep sending traffic; anything else → restart the app or route around it. "Alive" isn't enough: check what the app needs (here the database, `SELECT 1`) and answer **503** (Service Unavailable) if it's missing. No error details in the answer.
+- Bigger setups split it in two: **liveness** ("restart me?", no DB check) and **readiness** ("send me traffic?", with DB). One endpoint is fine for one app.
+- Hosts stop apps with **SIGTERM** on every deploy, then force-kill a few seconds later. Without a handler, requests in the middle (a payment!) are cut off. With one: stop accepting, let open requests finish, close sockets and the DB pool, exit. Add a timer so a stuck request can't block forever.
+- Tested by cutting the DB with a small TCP relay (no need to stop MySQL): `/health` went 200 → 503; a slow request sent before SIGTERM still got its answer, and the server exited after it.
+
 ## 2026-11-29 — Request logging
 
 - An **access log** is one line per request: who, when, what, status, size, time. It answers "is anyone using it?", "what failed at 3 a.m.?", "which endpoint is slow?".

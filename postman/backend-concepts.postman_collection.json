@@ -1342,6 +1342,30 @@
           }
         }
       ]
+    },
+    {
+      "name": "System",
+      "description": "For hosts and uptime monitors. No login.",
+      "item": [
+        {
+          "id": "fa93dcd9-8aff-4d96-8813-f4789b42e818",
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "`200 { status: \"ok\" }` when the app runs and the database answers (`SELECT 1`). `503 { status: \"error\" }` when the database doesn't answer (details only in the server log). Hosts call this every few seconds, so it's left out of the request log. Public."
+          }
+        }
+      ]
     }
   ]
 }
