@@ -108,6 +108,13 @@ JSON:        { "name": "Maya", "age": 30 }
 | GraphQL | **GraphQL** |
 | No body | **none** |
 
+## Import from the OpenAPI document
+
+The API also describes itself at `http://localhost:3040/openapi.json` (built from the zod schemas, see the README → API docs). With the server running, Postman can turn it into a collection: **Import** → paste that URL → choose to import as a Postman collection.
+
+- Good for: a quick, complete list of every endpoint with its body and responses, or checking our hand-made collection against it.
+- Not a replacement for `postman/backend-concepts.postman_collection.json`: the imported copy has no scripts (saving `token` / `refreshToken`), no folder auth, and none of our example requests ("→ 400", "→ 401"). Import it as a **separate** collection so it doesn't overwrite ours.
+
 ## Docs
 
 - [Request body](https://learning.postman.com/docs/use/send-requests/create-requests/parameters)

@@ -10,7 +10,7 @@ Express and TypeScript backend learning project. Products, users, and the cart l
 - [Pagination plan](docs/PAGINATION-PLAN.md) — `?page&limit` on product lists (done)
 - [Payments plan](docs/PAYMENTS-PLAN.md) — Stripe Checkout, orders (done)
 - [Postman collection](postman/backend-concepts.postman_collection.json) — import into Postman (`baseUrl` = `http://localhost:3040`). When the API changes, update this file and sync it to Postman cloud (Cursor: Postman MCP; Claude Code: Postman REST API).
-- **API docs page:** with the server running, open [http://localhost:3040/docs](http://localhost:3040/docs) (see [API docs](#api-docs-openapi--scalar))
+- **API docs page:** with the server running, open [http://localhost:3040/docs](http://localhost:3040/docs). The OpenAPI document behind it is at [http://localhost:3040/openapi.json](http://localhost:3040/openapi.json) (see [API docs](#api-docs-openapi--scalar))
 - [Postman notes](docs/POSTMAN.md) — body types, environments, Share value vs Invite, Scripts → After response
 - [Mentor briefing](docs/MENTOR-BRIEFING.md) — snapshot after the auth chapters
 
