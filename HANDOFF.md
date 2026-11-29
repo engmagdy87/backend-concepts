@@ -42,7 +42,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 ## In progress
 
 - Branch `main`. Last pushed commit before this handoff: `7ede6b3` (records the new chapter in `HANDOFF.md`, `docs/DEPLOY-PLAN.md`, `.cursor/rules/chapter-releases.mdc`). This handoff is committed and pushed on top.
-- Working tree clean after this commit. No code in progress.
+- **Step 6b (gaps before going public, see `docs/DEPLOY-PLAN.md`), started 2026-11-29:** item 1 (dependency security fixes: `proxy-addr` 2.0.8, `body-parser` 2.4.0, `qs` 6.17.1) done and smoke-tested on the built app, **not committed**. Next: item 2 rate limits on `/auth` (`express-rate-limit`), item 3 pin Node (`engines` 22.x + `.nvmrc`), item 4 optional CI.
 - **Deploy step 7 parked** by the user ("leave it for now"). Host not chosen.
 
 ## Files

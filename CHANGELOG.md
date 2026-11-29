@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+- Updated `proxy-addr` 2.0.8 (critical: IP spoofing with some `trust proxy` settings), `body-parser` 2.4.0 (high: DoS with a crafted compressed body) and `qs` 6.17.1 (moderate: DoS). Only a dev-only `minimatch` warning under `nodemon` remains
+
 ### Added
 - `TRUST_PROXY` in `.env` (default `0`): how many proxies to believe for `X-Forwarded-For` / `X-Forwarded-Proto`, so logs show the visitor's IP behind a host
 - `GET /health`: `200 { status: "ok" }` when the database answers, `503 { status: "error" }` when it doesn't. Not in the request log

@@ -63,6 +63,15 @@ Course section 29, "Deploying our App". The course shows the classic way (dotenv
 - The course's self-signed server: optional experiment only (browsers warn, Stripe and phones don't trust it).
 - Done: `TRUST_PROXY` in `.env` (number of proxies, default `0`) instead of a fixed `1`, because the right value depends on where the app runs, and `1` with no proxy lets anyone fake their IP. Tested by Claude Code on the built app: a fake `X-Forwarded-For` is ignored with `0` and logged with `1`.
 
+### 6b. Gaps before going public (not in the course)
+
+Found by checking the app against market practice after step 6 (2026-11-29). One at a time:
+
+1. **Dependency security fixes** ✅ (2026-11-29). `yarn npm audit --all --recursive` showed `proxy-addr` 2.0.7 (critical, IP spoofing with some `trust proxy` settings), `body-parser` 2.3.0 (high, DoS with a crafted compressed body), `qs` 6.15.3 (moderate, DoS), plus `undici` / `brace-expansion` under `node-gyp` and `nodemon`. Done: `yarn up body-parser` + `yarn up -R proxy-addr qs body-parser brace-expansion minimatch undici` → `proxy-addr` 2.0.8, `body-parser` 2.4.0 (ours and Express's), `qs` 6.17.1. Left: `minimatch` 10.2.6 (moderate) under `nodemon` 3.1.14, the latest nodemon still asks for `^10.2.1`; dev-only, never runs in production. Tested on the built app: health, login 401, bad JSON 400, zod 400, `/auth/token` form 400, lists, `X-Forwarded-For` with `TRUST_PROXY=1`, clean shutdown.
+2. **Rate limits on `/auth`** (`express-rate-limit`): login, signup, token, refresh. Needs the real IP, which `TRUST_PROXY` gives.
+3. **Pin the Node version**: `"engines": { "node": "22.x" }` + `.nvmrc`, so the host doesn't pick its own default. Check the host supports Yarn 4 (corepack).
+4. Optional: **CI check** (GitHub Action: `yarn install --immutable`, `tsc`, `yarn build` on every push).
+
 ### 7. Deploy (459, 460, 462)
 
 Decide the host at this step. Things this app needs, whichever host:

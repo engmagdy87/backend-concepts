@@ -4,6 +4,14 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Dependency audit
+
+- Your code is a small part of what runs: Express alone pulls in dozens of packages. Security advisories are published for them all the time. `yarn npm audit --all --recursive` lists the known ones in your whole tree, with severity and the first fixed version.
+- Most fixes fit the version ranges already allowed (`^2.0.7` accepts 2.0.8), so refreshing the lock file is enough: `yarn up -R <package>` (`-R` also updates copies deep inside other packages, like Express's own `body-parser`).
+- Read where a package is used before panicking: a warning in a dev tool (`nodemon`) never reaches production; one in `body-parser` is hit by every request.
+- After upgrading, run the app again: build, then the main paths (login, bad JSON, validation, lists).
+- Market habit: run audit in CI or let Dependabot open update pull requests.
+
 ## 2026-11-29 — HTTPS at the host, and trust proxy
 
 - HTTPS needs a certificate a browser trusts. The course makes a **self-signed** one with `openssl` and starts `https.createServer`: it works, but browsers warn and phones / Stripe don't trust it. Today the **host or a proxy** (Railway, Render, Cloudflare, nginx + Let's Encrypt) holds a free, auto-renewed certificate, decrypts the request, and passes it to the app as plain HTTP on a private network. This is called **TLS termination**.
