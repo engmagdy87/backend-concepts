@@ -53,6 +53,7 @@ const invalidQuery = json("Invalid query (zod)", validationErrorSchema);
 const badId = message("id is not a positive whole number");
 const unauthorized = message("No token, or an invalid or expired one");
 const forbidden = message("Logged in, but not an admin");
+const tooManyLogins = message("More than 10 failed logins from your IP in 15 minutes (shared with /auth/token). Wait for `Retry-After` seconds");
 
 /**
  * A login token is needed. Two ways to give one (see `components.securitySchemes`):
@@ -187,12 +188,13 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
       post: {
         tags: ["Auth"],
         summary: "Sign up",
-        description: "New accounts are always `customer`. A `role` in the body is dropped.",
+        description: "New accounts are always `customer`. A `role` in the body is dropped. Limit: 10 sign-ups per IP per hour.",
         requestBody: { content: { "application/json": { schema: userSchema } } },
         responses: {
           "201": withData("Signed up", userResponseSchema),
           "400": invalidBody,
           "409": message("Email already exists"),
+          "429": message("More than 10 sign-ups from your IP in an hour. Wait for `Retry-After` seconds"),
         },
       },
     },
@@ -201,7 +203,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
         tags: ["Auth"],
         summary: "Log in",
         description:
-          "Returns two tokens. `accessToken` (JWT, 15 min): send it as `Authorization: Bearer <accessToken>`. `refreshToken` (7 days): keep it, and use it to get a new pair from *Refresh* when the access token expires, and to log out. Each login is a separate \"device\".",
+          "Returns two tokens. `accessToken` (JWT, 15 min): send it as `Authorization: Bearer <accessToken>`. `refreshToken` (7 days): keep it, and use it to get a new pair from *Refresh* when the access token expires, and to log out. Each login is a separate \"device\". Limit: 10 failed logins per IP per 15 minutes (successful ones don't count).",
         requestBody: { content: { "application/json": { schema: loginSchema } } },
         responses: {
           "200": withData(
@@ -213,6 +215,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
           ),
           "400": invalidBody,
           "401": message("Invalid email or password"),
+          "429": tooManyLogins,
         },
       },
     },
@@ -237,6 +240,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
             "Wrong email or password (`invalid_grant`), or a bad form (`Invalid body`)",
             z.union([z.object({ error: z.string(), error_description: z.string() }), validationErrorSchema]),
           ),
+          "429": tooManyLogins,
         },
       },
     },

@@ -4,6 +4,15 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Rate limiting
+
+- A public login URL gets password-guessing bots within hours. A **rate limit** caps tries per IP per time window; over it → **429 Too Many Requests** with `Retry-After`.
+- Count only what matters: for login, only **failed** tries (`skipSuccessfulRequests`), so real users are never blocked. Once blocked, even the right password is refused, or the attacker could still test passwords.
+- Routes that check the same secret share one limiter (`/auth/login` and `/auth/token`), or switching routes doubles the tries.
+- No limit where guessing is hopeless: a refresh token is 256 random bits.
+- The key is `req.ip`, so behind a proxy `trust proxy` must be right; otherwise everyone shares the proxy's IP and one limit (express-rate-limit warns about this).
+- In-memory counts reset on restart and aren't shared between app copies; many copies need a shared store (Redis). Login limits per account (not just per IP) and CAPTCHAs are further steps.
+
 ## 2026-11-29 — Dependency audit
 
 - Your code is a small part of what runs: Express alone pulls in dozens of packages. Security advisories are published for them all the time. `yarn npm audit --all --recursive` lists the known ones in your whole tree, with severity and the first fixed version.

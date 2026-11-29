@@ -989,7 +989,7 @@
                 "signup"
               ]
             },
-            "description": "201 with the new user (always `customer`; a `role` in the body is dropped). Body rules: valid `email`, `password` 8–72 chars, `firstName` / `lastName` 1–100 chars. A bad body → 400 listing every bad field. 409 if the email already exists."
+            "description": "201 with the new user (always `customer`; a `role` in the body is dropped). Body rules: valid `email`, `password` 8–72 chars, `firstName` / `lastName` 1–100 chars. A bad body → 400 listing every bad field. 409 if the email already exists. Limit: 10 sign-ups per IP per hour → 429 \"Too many sign-ups, try again later\" (restarting the server resets it)."
           }
         },
         {
@@ -1065,7 +1065,7 @@
                 "login"
               ]
             },
-            "description": "200 with `data.accessToken` (JWT, 15 minutes) and `data.refreshToken` (random text, 7 days). Sets `token` and `refreshToken` on success. Each login is a separate \"device\" (one row in `refresh_tokens`). 400 only if email or password is missing (no password rules here, so older accounts with short passwords like `test123` still work). 401 \"Invalid email or password\" for a wrong email or wrong password."
+            "description": "200 with `data.accessToken` (JWT, 15 minutes) and `data.refreshToken` (random text, 7 days). Sets `token` and `refreshToken` on success. Each login is a separate \"device\" (one row in `refresh_tokens`). 400 only if email or password is missing (no password rules here, so older accounts with short passwords like `test123` still work). 401 \"Invalid email or password\" for a wrong email or wrong password. Limit: 10 **failed** logins per IP per 15 minutes (shared with the OAuth2 form request; successful logins don't count) → 429 \"Too many failed logins, try again later\", with a `Retry-After` header. Restarting the server resets it."
           }
         },
         {
@@ -1123,7 +1123,7 @@
                 "token"
               ]
             },
-            "description": "The same login as **Login**, in the standard OAuth2 \"password\" format used by API docs pages (the **Authorize** button at `/docs`): a form (`x-www-form-urlencoded`) with `grant_type=password`, `username` (your email) and `password`. 200 → `{ access_token, token_type: \"bearer\", expires_in, refresh_token }` (sets `token` and `refreshToken` too). Wrong email or password → 400 `{ error: \"invalid_grant\", error_description }`. Missing fields or another `grant_type` → 400 \"Invalid body\". Apps should keep using Login."
+            "description": "The same login as **Login**, in the standard OAuth2 \"password\" format used by API docs pages (the **Authorize** button at `/docs`): a form (`x-www-form-urlencoded`) with `grant_type=password`, `username` (your email) and `password`. 200 → `{ access_token, token_type: \"bearer\", expires_in, refresh_token }` (sets `token` and `refreshToken` too). Wrong email or password → 400 `{ error: \"invalid_grant\", error_description }`. Missing fields or another `grant_type` → 400 \"Invalid body\". Apps should keep using Login. Shares the failed-login limit with **Login** (10 per IP per 15 minutes → 429)."
           }
         },
         {

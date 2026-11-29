@@ -94,6 +94,17 @@ One line per request in the terminal (`morgan`, to stdout, no log file). `yarn s
 
 On `SIGTERM` (a host stopping the app, e.g. on redeploy) or `SIGINT` (Ctrl+C), the server stops taking new requests, lets open ones finish, disconnects sockets, closes MySQL and exits. If that takes over 10 s, it exits anyway.
 
+### Rate limits
+
+Per IP address (`express-rate-limit`, counts kept in memory, so a server restart resets them):
+
+| Route | Limit | Over the limit |
+| --- | --- | --- |
+| `POST /auth/login` + `POST /auth/token` (one shared count) | 10 **failed** tries per 15 min (successful logins don't count) | **429** `{ "message": "Too many failed logins, try again later" }` |
+| `POST /auth/signup` | 10 per hour | **429** `{ "message": "Too many sign-ups, try again later" }` |
+
+Answers carry `RateLimit` / `RateLimit-Policy` headers (tries left, seconds until reset) and `Retry-After` once blocked. Once blocked, even the right password gets 429 until the window ends. `/auth/refresh` has no limit: a refresh token is 32 random bytes and can't be guessed. Behind a host, set `TRUST_PROXY` or every visitor shares the proxy's IP (and one limit).
+
 ### HTTPS and proxies
 
 The app itself speaks plain HTTP. Online, the host (or Cloudflare) handles HTTPS with a real certificate and passes requests on through its proxy. Set `TRUST_PROXY` to the number of proxies in front (`0` on your laptop, `1` behind a host, `2` with Cloudflare in front of a host), so `req.ip` and the request log show the visitor's IP from `X-Forwarded-For`, and `req.secure` is true for HTTPS visits. With `0`, that header is ignored, so nobody can fake their IP.
