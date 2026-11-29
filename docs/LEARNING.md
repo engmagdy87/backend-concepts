@@ -4,6 +4,12 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Pinning the runtime
+
+- Without a pin, a host runs **its own default** Node version, which may not be yours; small differences break things that worked locally. Pin it where tools look: `engines` in `package.json` (hosts), `.nvmrc` (nvm, many hosts), and the package manager in `packageManager` (corepack picks Yarn 4, not Yarn 1).
+- `@types/node` should match the Node you run: types for a newer Node let TypeScript accept functions your runtime doesn't have.
+- `yarn install --immutable` (what CI and hosts should run) fails if `yarn.lock` doesn't match `package.json`, so the server gets exactly the versions you tested.
+
 ## 2026-11-29 — Rate limiting
 
 - A public login URL gets password-guessing bots within hours. A **rate limit** caps tries per IP per time window; over it → **429 Too Many Requests** with `Retry-After`.

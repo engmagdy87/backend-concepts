@@ -16,7 +16,7 @@ Express and TypeScript backend learning project. Products, users, and the cart l
 
 ## Setup
 
-Requires [Yarn 4](https://yarnpkg.com/) (this repo uses Yarn 4.12).
+Requires **Node 22** (`.nvmrc`; `nvm use` picks it) and [Yarn 4](https://yarnpkg.com/) (this repo uses Yarn 4.12, pinned in `packageManager`; `corepack enable` makes `yarn` use that version). `engines` in `package.json` tells hosts to run Node 22.x.
 
 ```bash
 yarn install

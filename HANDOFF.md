@@ -42,7 +42,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 ## In progress
 
 - Branch `main`. Last pushed commit before this handoff: `7ede6b3` (records the new chapter in `HANDOFF.md`, `docs/DEPLOY-PLAN.md`, `.cursor/rules/chapter-releases.mdc`). This handoff is committed and pushed on top.
-- **Step 6b (gaps before going public, see `docs/DEPLOY-PLAN.md`), started 2026-11-29:** item 1 (dependency security fixes) committed `4f739f7`. Item 2 (rate limits on `/auth/login` + `/auth/token` + `/auth/signup`, `middlewares/rate-limit.middleware.ts`) done and tested, **not committed**; Postman cloud **not synced** yet (descriptions changed; needs the user's OK). The user's dev server on 3040 was found stopped (no nodemon process) during this step. Next: item 3 pin Node (`engines` 22.x + `.nvmrc`), item 4 optional CI.
+- **Step 6b (gaps before going public, see `docs/DEPLOY-PLAN.md`), started 2026-11-29:** item 1 (dependency security fixes) committed `4f739f7`. Item 2 (rate limits on `/auth/login` + `/auth/token` + `/auth/signup`, `middlewares/rate-limit.middleware.ts`) committed `76571ed`, Postman cloud synced (cloud had only URL-format differences, no user edits). Item 3 (Node 22 pinned: `engines`, `.nvmrc`, `@types/node` ^22) done and checked, **not committed**. The user's dev server on 3040 was found stopped (no nodemon process) during item 2. Next: item 4 optional CI, then step 7.
 - **Deploy step 7 parked** by the user ("leave it for now"). Host not chosen.
 
 ## Files
