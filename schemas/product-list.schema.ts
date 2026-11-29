@@ -15,30 +15,34 @@ const priceParam = z.coerce.number().nonnegative();
  * - `?isPublished=true|false` (admin list only; the shop list always shows published)
  * - `?q=phone` (search in title or description)
  * All optional. Nothing sent → every product, sorted by `id` (same as before).
+ *
+ * The fields alone, without the min ≤ max check. The API docs use this one,
+ * because zod can't `.omit()` fields from a schema that has a `.refine()`.
  */
-export const productListSchema = paginationSchema
-  .extend({
-    sort: z.enum(PRODUCT_SORT_COLUMNS).default("id"),
-    order: z.enum(["asc", "desc"]).default("asc"),
-    minPrice: priceParam.optional(),
-    maxPrice: priceParam.optional(),
-    // URL values are text. `z.coerce.boolean()` would turn "false" into true
-    // (any non-empty text is true), so accept exactly "true"/"false" instead.
-    isPublished: z
-      .enum(["true", "false"])
-      .transform((value) => value === "true")
-      .optional(),
-    // Search text. Trimmed; an empty `?q=` (empty search box) means "no search".
-    q: z
-      .string()
-      .trim()
-      .max(100)
+export const productListFields = paginationSchema.extend({
+  sort: z.enum(PRODUCT_SORT_COLUMNS).default("id"),
+  order: z.enum(["asc", "desc"]).default("asc"),
+  minPrice: priceParam.optional(),
+  maxPrice: priceParam.optional(),
+  // URL values are text. `z.coerce.boolean()` would turn "false" into true
+  // (any non-empty text is true), so accept exactly "true"/"false" instead.
+  isPublished: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+  // Search text. Trimmed; an empty `?q=` (empty search box) means "no search".
+  q: z
+    .string()
+    .trim()
+    .max(100)
       .transform((value) => value || undefined)
       .optional(),
-  })
-  .refine(
-    (q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice,
-    { message: "maxPrice must be greater than or equal to minPrice", path: ["maxPrice"] },
-  );
+});
+
+/** What the routes use: the fields plus the check across two of them. */
+export const productListSchema = productListFields.refine(
+  (q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice,
+  { message: "maxPrice must be greater than or equal to minPrice", path: ["maxPrice"] },
+);
 
 export type ProductListQuery = z.infer<typeof productListSchema>;

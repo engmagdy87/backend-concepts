@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- API docs: `GET /docs` (Scalar page with Test Request) and `GET /openapi.json` (OpenAPI 3.1). Built in `openapi/` from the same zod schemas the routes use (`zod-openapi`, `@scalar/express-api-reference`)
+- `POST /auth/token`: the same login as an OAuth2 "password" form (`grant_type`, `username`, `password` → `{ access_token, token_type, expires_in }`; wrong credentials → 400 `invalid_grant`). Powers the **Authorize** button on `/docs`, which then sends the token on every locked endpoint and keeps it after a reload
 - Search on the product lists: `?q=` (up to 100 characters) matches `title` or `description`, any case, together with filters, sorting and paging. `%` / `_` are searched as plain text. The shop list never returns drafts, even by exact title
 - Filtering on the product lists: `?minPrice` / `?maxPrice` (both lists, both ends included) and `?isPublished=true|false` (admin list only). `meta` counts only the matches. Bad values or `minPrice` > `maxPrice` → **400**
 - Sorting on `GET /shop/products` and `GET /admin/products`: `?sort=id|price|title` (default `id`) and `?order=asc|desc` (default `asc`). Ties are ordered by `id`, so pages stay stable. Any other value → **400** "Invalid query"
@@ -56,6 +58,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Every visitor shared one cart (`find({ take: 1 })`): carts are looked up by `userId` with `Cart.getOrCreate(userId)`; concurrent first requests for the same user create one row (duplicate-key → re-read)
 
 ### Changed
+- `productListSchema` is now built from `productListFields` (the fields without the min ≤ max check), so the docs can reuse the fields; requests are checked exactly as before. `JWT_EXPIRES_IN` is exported from `utils/token.utils.ts`
 - `parsePagination` → `parseListQuery(schema, query)` (one helper for any list's URL options); product lists read `productListSchema` (`schemas/product-list.schema.ts`, built on `paginationSchema`). Unused `PaginationQuery` type removed
 - Database renamed from `nodejs-shop` to `backend_concepts` (`DB_NAME` in `.env` and `.env.example`), built fresh from `db/schema.sql`. Old data was not copied
 - README: the scattered setup SQL (orders tables, `imageUrl` change) is replaced by one "Database" section that points to `db/schema.sql`

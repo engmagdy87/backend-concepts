@@ -28,3 +28,14 @@ export const loginSchema = z.object({
   email: z.string().trim().min(1),
   password: z.string().min(1),
 });
+
+/**
+ * `POST /auth/token`: the same login, in the standard OAuth2 "password" format.
+ * API docs pages (Scalar's Authorize button, Swagger UI) send it as a form:
+ * `grant_type=password&username=<email>&password=...`.
+ */
+export const tokenRequestSchema = z.object({
+  grant_type: z.literal("password"),
+  username: z.string().trim().min(1),
+  password: z.string().min(1),
+});

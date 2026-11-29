@@ -14,4 +14,6 @@ When you **add, change, or remove an HTTP endpoint**, update both copies in the 
 Cloud collection UID: `35152687-d8a8ccff-2ddb-4ad1-950a-5278c57b5cc8`  
 Workspace: `backend-concepts` (`cab9cbc2-cfad-498f-ad8b-637d9fe456e5`)
 
+3. **API docs too** — update `openapi/document.ts` (path, method, body schema, responses, `security`), so `/docs` and `/openapi.json` stay true. Request bodies and list options should reuse the zod schemas from `schemas/`.
+
 Skip for internal-only refactors with no route or request-body change.

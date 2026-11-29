@@ -3,6 +3,8 @@ import "reflect-metadata";
 import express, { NextFunction, Request, Response } from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
+import { apiReference } from "@scalar/express-api-reference";
+import { openApiDocument } from "./openapi/document";
 import AppDataSource from "./utils/database.utils";
 import { allowedOrigins } from "./utils/cors.utils";
 import { initSocket } from "./utils/socket.utils";
@@ -40,6 +42,28 @@ app.use("/auth", authRoutes);
 app.use("/checkout", checkoutRoutes);
 // Your own orders: logged-in users only.
 app.use("/orders", requireAuth, ordersRoutes);
+
+// API docs. /openapi.json is the description of every endpoint (built from
+// the zod schemas in openapi/document.ts); /docs is Scalar's web page that
+// draws it, with a "Test Request" button. Both public.
+app.get("/openapi.json", (_req, res) => {
+  res.json(openApiDocument);
+});
+app.use(
+  "/docs",
+  apiReference({
+    url: "/openapi.json",
+    pageTitle: "backend-concepts API",
+    // The page loads Scalar's viewer from a CDN. A fixed version, so it
+    // doesn't change under us when a new one comes out.
+    cdn: "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.78.1",
+    // Pre-selects the Authorize button (email + password → token for every
+    // locked endpoint), and keeps you logged in when the page reloads
+    // (saved in this browser's localStorage).
+    authentication: { preferredSecurityScheme: "login" },
+    persistAuth: true,
+  }),
+);
 
 app.use((_req, res) => {
   res.status(404).json({

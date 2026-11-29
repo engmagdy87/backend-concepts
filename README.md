@@ -10,6 +10,7 @@ Express and TypeScript backend learning project. Products, users, and the cart l
 - [Pagination plan](docs/PAGINATION-PLAN.md) — `?page&limit` on product lists (done)
 - [Payments plan](docs/PAYMENTS-PLAN.md) — Stripe Checkout, orders (done)
 - [Postman collection](postman/backend-concepts.postman_collection.json) — import into Postman (`baseUrl` = `http://localhost:3040`). When the API changes, update this file and sync it to Postman cloud (Cursor: Postman MCP; Claude Code: Postman REST API).
+- **API docs page:** with the server running, open [http://localhost:3040/docs](http://localhost:3040/docs) (see [API docs](#api-docs-openapi--scalar))
 - [Postman notes](docs/POSTMAN.md) — body types, environments, Share value vs Invite, Scripts → After response
 - [Mentor briefing](docs/MENTOR-BRIEFING.md) — snapshot after the auth chapters
 
@@ -58,6 +59,17 @@ Payments need a free Stripe account in **test mode**: put its secret key (`sk_te
 JSON request bodies are accepted. Unknown routes return `404` with `{ "message": "API not found" }`.
 
 Paths are REST style: the URL names the thing (`/admin/products`, `/admin/users/:id`) and the HTTP method names the action (`GET` read, `POST` create, `PUT` replace, `DELETE` remove). On every `:id` route, an id that isn't a positive whole number (`abc`) → **400**; a valid id with no row → **404**.
+
+### API docs (OpenAPI + Scalar)
+
+| Path | What |
+| --- | --- |
+| `GET /docs` | A web page with every endpoint: options, bodies, responses, code samples, and a **Test Request** button ([Scalar](https://scalar.com)) |
+| `GET /openapi.json` | The same API as an OpenAPI 3.1 document (JSON). Postman and code generators can import it |
+
+The document is built in `openapi/document.ts` from the **same zod schemas** the routes use, so body rules and list options in the docs always match the code. Response shapes are written in `openapi/schemas.ts`. When you add or change an endpoint, update `openapi/document.ts` too.
+
+Logging in on `/docs`: under **Authentication** (auth type **login**), type your email and password and click **Authorize**. Every locked endpoint then sends the token, and it's kept when the page reloads. The token still lasts 15 minutes. Behind the button is `POST /auth/token` (below).
 
 ### CORS
 
@@ -156,6 +168,7 @@ Every request body is checked against a [zod](https://zod.dev) schema (`schemas/
 | --- | --- | --- |
 | `POST` | `/auth/signup` | Create a `customer` account (`201`; `409` if the email exists) |
 | `POST` | `/auth/login` | Returns `{ data: { accessToken } }` (`401` "Invalid email or password") |
+| `POST` | `/auth/token` | The same login as an OAuth2 "password" form, for docs tools (see below) |
 | `GET` | `/auth/me` | The caller's own user (needs `Authorization: Bearer <token>`) |
 
 Signup body (`role` is dropped if sent — signup is always `customer`):
@@ -179,6 +192,15 @@ Login body:
 ```
 
 The access token is a JWT (`{ userId, email, role }`, HS256, `JWT_EXPIRES_IN` seconds — 15 minutes by default). Send it as `Authorization: Bearer <token>`. `401` = missing, malformed, invalid, or expired token. User responses never include `password`.
+
+`POST /auth/token` is the same login in the standard OAuth2 "password" format, which API docs pages use for their **Authorize** button. It takes a form (`application/x-www-form-urlencoded`), not JSON, and answers with `access_token` at the top level:
+
+```
+grant_type=password&username=you@example.com&password=secret123
+→ 200 { "access_token": "eyJ...", "token_type": "bearer", "expires_in": 900 }
+```
+
+Wrong email or password → **400** `{ "error": "invalid_grant", "error_description": "Invalid email or password" }` (the OAuth2 way). Missing fields or another `grant_type` → **400** "Invalid body". Apps keep using `/auth/login`.
 
 ### Admin
 
@@ -301,11 +323,12 @@ app.ts                      # Express app, middleware, /admin and /cart locks, 4
 routes/admin.route.ts       # Admin product + user routes
 routes/shop.route.ts        # Shop product routes
 routes/cart.route.ts        # Cart routes
-routes/auth.route.ts        # Signup, login, me
+routes/auth.route.ts        # Signup, login (JSON + OAuth2 token form), me
 routes/checkout.route.ts    # Start checkout (login), success / cancel (public)
 routes/orders.route.ts      # Your orders
 middlewares/                # requireAuth (Bearer JWT → req.user), requireAdmin, validateBody (schema → 400), image upload (multer)
 schemas/                    # zod schemas: what a valid request body (or list query) looks like
+openapi/                    # API docs: OpenAPI document built from the zod schemas (served at /openapi.json, drawn at /docs)
 controllers/                # HTTP handlers (status codes + JSON)
 services/                   # Use-case glue (cart ↔ product, user create/update, login), image files on disk, quote PDF
 models/                     # Product / Cart / CartItem / User / Order / OrderItem domain + persistence

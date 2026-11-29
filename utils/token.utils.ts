@@ -14,7 +14,8 @@ if (JWT_SECRET.length < JWT_SECRET_MIN_LENGTH) {
     `JWT_SECRET must be at least ${JWT_SECRET_MIN_LENGTH} characters`,
   );
 }
-const JWT_EXPIRES_IN = Number(requireEnv("JWT_EXPIRES_IN"));
+/** How long a token lives, in seconds (from `.env`). */
+export const JWT_EXPIRES_IN = Number(requireEnv("JWT_EXPIRES_IN"));
 
 if (!Number.isInteger(JWT_EXPIRES_IN) || JWT_EXPIRES_IN <= 0) {
   throw new Error("JWT_EXPIRES_IN must be a positive number of seconds");

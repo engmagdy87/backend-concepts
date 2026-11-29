@@ -4,6 +4,16 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — API docs with OpenAPI and Scalar
+
+- **OpenAPI** (the spec once called "Swagger") is one file that describes every endpoint: paths, options, bodies, responses, which ones need a token. Tools read it: docs pages, Postman Import, client code generators, mock servers.
+- **Scalar** (like Swagger UI or Redoc) is only the screen: it reads `/openapi.json` and draws a page with a Test Request button. Different data → different API on the same screen.
+- Write the spec from the code, not by hand: `zod-openapi` turns the same zod schemas the routes use into OpenAPI, so body rules and list options in the docs can't drift. Responses aren't checked at runtime, so their shapes (`openapi/schemas.ts`) still need care.
+- zod's `.int()` quietly adds `±Number.MAX_SAFE_INTEGER` (9007199254740991) as limits; a document-wide `override` hides them in the docs only.
+- zod 4 can't `.omit()` fields from a schema with a `.refine()`; keep the plain fields (`productListFields`) and refine on top.
+- Docs pages can't run Postman-style "save the token" scripts. The standard way to "log in once" is OAuth2's **password** flow: the page sends a form (`grant_type=password&username&password`) to a token URL and reads `access_token`. Our JSON `/auth/login` doesn't speak that format, so a thin `/auth/token` reuses the same login service and answers the OAuth2 way. (OAuth 2.1 drops this flow for real third-party apps; for a docs page on your own API it's fine.)
+- Pin what a page loads from a CDN (`@scalar/api-reference@1.78.1`), or it silently changes when a new version ships.
+
 ## 2026-11-29 — Searching a list
 
 - Search = a soft text match. `?q=phone` → `title LIKE '%phone%' OR description LIKE '%phone%'`. `%` means "any text", so the word can be anywhere.

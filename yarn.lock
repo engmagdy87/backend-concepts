@@ -210,6 +210,64 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@scalar/client-side-rendering@npm:0.4.19":
+  version: 0.4.19
+  resolution: "@scalar/client-side-rendering@npm:0.4.19"
+  dependencies:
+    "@scalar/helpers": "npm:0.18.0"
+    "@scalar/schemas": "npm:0.17.1"
+    "@scalar/types": "npm:0.28.1"
+    "@scalar/validation": "npm:0.6.7"
+  checksum: 10c0/0f0c3d6f7907b61183f6c2308b7ce17a0b970618046552f4b47e8b4abd661d3b092ffd03b7d3fb636c1cd25df83768eb43dd1af7e6a9aaac3891a5d95a17f97e
+  languageName: node
+  linkType: hard
+
+"@scalar/express-api-reference@npm:0.10.37":
+  version: 0.10.37
+  resolution: "@scalar/express-api-reference@npm:0.10.37"
+  dependencies:
+    "@scalar/client-side-rendering": "npm:0.4.19"
+  checksum: 10c0/05ca1461583faff94373a4c3cd89dd96a141efe0a545e54592260104323f50837c499e7e1ea87e15d5873412f6179f0c2f2124ebcfb9edd5ec3e316dc81f6ff5
+  languageName: node
+  linkType: hard
+
+"@scalar/helpers@npm:0.18.0":
+  version: 0.18.0
+  resolution: "@scalar/helpers@npm:0.18.0"
+  checksum: 10c0/d686d65e7f7881b4b1b12298913f46d5ee86661843d8edaff8cf5277b4e013ae223053cace4097985013aa0ae4e222b28d4433b608fcea1a738ddfd616d3d1a7
+  languageName: node
+  linkType: hard
+
+"@scalar/schemas@npm:0.17.1":
+  version: 0.17.1
+  resolution: "@scalar/schemas@npm:0.17.1"
+  dependencies:
+    "@scalar/helpers": "npm:0.18.0"
+    "@scalar/types": "npm:0.28.1"
+    "@scalar/validation": "npm:0.6.7"
+  checksum: 10c0/4c3a5a0a74752498eaafca82217d7184b1bb5956cc83d8030af7d4a0b64dcb49d4c6a2619673c75c770666042891ddf54e8d7ac6ce61a6281edd829407e0fad9
+  languageName: node
+  linkType: hard
+
+"@scalar/types@npm:0.28.1":
+  version: 0.28.1
+  resolution: "@scalar/types@npm:0.28.1"
+  dependencies:
+    "@scalar/helpers": "npm:0.18.0"
+    nanoid: "npm:^5.1.16"
+    type-fest: "npm:^5.10.0"
+    zod: "npm:^4.6.7"
+  checksum: 10c0/3be818d8f665bf6a6ed075797af11c892ca273a998279982fcbbf544d7bf4e6f066493ccccdd16c42c3dc9712602e0dfa0464b57fe59108f5d8f2431731c25e7
+  languageName: node
+  linkType: hard
+
+"@scalar/validation@npm:0.6.7":
+  version: 0.6.7
+  resolution: "@scalar/validation@npm:0.6.7"
+  checksum: 10c0/2dec55865ace25b779e6f0a0eaadfdb72d7645c94b8ea5a948081ba9724e95421a094541cba193f66f014c1293257b4296cafb736df977553a63219ead4dd2e2
+  languageName: node
+  linkType: hard
+
 "@socket.io/component-emitter@npm:~3.1.0":
   version: 3.1.2
   resolution: "@socket.io/component-emitter@npm:3.1.2"
@@ -462,6 +520,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "backend-concepts@workspace:."
   dependencies:
+    "@scalar/express-api-reference": "npm:0.10.37"
     "@types/bcrypt": "npm:^6"
     "@types/body-parser": "npm:^1.19.6"
     "@types/cors": "npm:^2.8.19"
@@ -487,6 +546,7 @@ __metadata:
     typeorm: "npm:^1.1.0"
     typescript: "npm:5.9.2"
     zod: "npm:4.6.7"
+    zod-openapi: "npm:6.0.2"
   languageName: unknown
   linkType: soft
 
@@ -1520,6 +1580,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"nanoid@npm:^5.1.16":
+  version: 5.1.16
+  resolution: "nanoid@npm:5.1.16"
+  bin:
+    nanoid: bin/nanoid.js
+  checksum: 10c0/04b4f96237f5639716da0e98f453361b313bebaf458bb67dea2d384724fc8b3340a28f032a4373052150bcf3b801d122e291d81ae4fc522969f55c134f4401a3
+  languageName: node
+  linkType: hard
+
 "negotiator@npm:0.6.3":
   version: 0.6.3
   resolution: "negotiator@npm:0.6.3"
@@ -2017,6 +2086,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tagged-tag@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "tagged-tag@npm:1.0.0"
+  checksum: 10c0/91d25c9ffb86a91f20522cefb2cbec9b64caa1febe27ad0df52f08993ff60888022d771e868e6416cf2e72dab68449d2139e8709ba009b74c6c7ecd4000048d1
+  languageName: node
+  linkType: hard
+
 "tar@npm:^7.5.4":
   version: 7.5.22
   resolution: "tar@npm:7.5.22"
@@ -2084,6 +2160,15 @@ __metadata:
   bin:
     tsx: dist/cli.mjs
   checksum: 10c0/cdd7f03754021fb337c13839f25f5f5edee01ed12e1e176da50cc34bc5c5fc4e7b533aeba89127055be969d4ff292c6accdb6b9d977ed022c524349eca6ff841
+  languageName: node
+  linkType: hard
+
+"type-fest@npm:^5.10.0":
+  version: 5.10.0
+  resolution: "type-fest@npm:5.10.0"
+  dependencies:
+    tagged-tag: "npm:^1.0.0"
+  checksum: 10c0/313c5d0e37a3f1cc82e942f3228f897623c8b54a63a8a95532d0c2c21ab200793caa70bd8904a83fd713eb28d87ba32468b09b345ef6efa25cecb345b467226f
   languageName: node
   linkType: hard
 
@@ -2336,7 +2421,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:4.6.7":
+"zod-openapi@npm:6.0.2":
+  version: 6.0.2
+  resolution: "zod-openapi@npm:6.0.2"
+  peerDependencies:
+    zod: ^4.0.0
+  checksum: 10c0/0fa8b6ee1022c9d3948362ffa6a2f2d2fe3bfd48c14e555be2d852a14970335b645088d242dee0ce6a0cdf2fc847b8f7fd2430f8a3f3b557de3bd5f1caae112a
+  languageName: node
+  linkType: hard
+
+"zod@npm:4.6.7, zod@npm:^4.6.7":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b

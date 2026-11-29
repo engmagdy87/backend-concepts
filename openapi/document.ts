@@ -1,0 +1,506 @@
+import { z } from "zod";
+import { createDocument, type ZodOpenApiResponseObject } from "zod-openapi";
+import { productSchema } from "../schemas/product.schema";
+import { productListFields } from "../schemas/product-list.schema";
+import { userSchema, addUserSchema, loginSchema, tokenRequestSchema } from "../schemas/user.schema";
+import { cartItemSchema } from "../schemas/cart.schema";
+import {
+  messageSchema,
+  validationErrorSchema,
+  productResponseSchema,
+  pageMetaSchema,
+  userResponseSchema,
+  cartItemResponseSchema,
+  orderResponseSchema,
+} from "./schemas";
+
+/**
+ * The OpenAPI document: a machine-readable description of every endpoint.
+ * Served as JSON at `GET /openapi.json` and drawn as a web page by Scalar at
+ * `GET /docs` (see app.ts).
+ *
+ * Request bodies and list options use the same zod schemas as the routes,
+ * so the docs can't drift from what the API actually checks.
+ * When you add or change an endpoint, add or change it here too.
+ */
+
+// ---- Small helpers, so each endpoint below stays short ----
+
+/** A JSON response with a body. */
+function json(description: string, schema: z.ZodType): ZodOpenApiResponseObject {
+  return { description, content: { "application/json": { schema } } };
+}
+
+/** A `{ message }` response (most errors, and some successes). */
+const message = (description: string) => json(description, messageSchema);
+
+/** `{ message, data }` */
+const withData = (description: string, data: z.ZodType) =>
+  json(description, z.object({ message: z.string(), data }));
+
+/** `{ data }` */
+const dataOnly = (description: string, data: z.ZodType) =>
+  json(description, z.object({ data }));
+
+const invalidBody = json("Invalid body (zod)", validationErrorSchema);
+const invalidQuery = json("Invalid query (zod)", validationErrorSchema);
+const badId = message("id is not a positive whole number");
+const unauthorized = message("No token, or an invalid or expired one");
+const forbidden = message("Logged in, but not an admin");
+
+/**
+ * A login token is needed. Two ways to give one (see `components.securitySchemes`):
+ * `login` (Authorize button: email + password, the token is filled in for you)
+ * or `bearerAuth` (paste a token from Log in yourself).
+ */
+const loggedIn: Record<string, string[]>[] = [{ login: [] }, { bearerAuth: [] }];
+
+const idParam = {
+  path: z.object({
+    id: z.number().int().positive().meta({ description: "A positive whole number", example: 31 }),
+  }),
+};
+
+const productList = json(
+  "One page of products",
+  z.object({ data: z.array(productResponseSchema), meta: pageMetaSchema }),
+);
+
+const listDescription = `All options are optional and work together, in this order:
+filter + search (WHERE) → sort (ORDER BY) → page (LIMIT / OFFSET).
+
+- **Page:** \`page\` (≥ 1, default 1), \`limit\` (1–50, default 10). A page after the last one → 200 with \`data: []\`.
+- **Sort:** \`sort\` = \`id\` | \`price\` | \`title\` (default \`id\`), \`order\` = \`asc\` | \`desc\`. Ties are ordered by \`id\`.
+- **Filter:** \`minPrice\`, \`maxPrice\` (both ends included).
+- **Search:** \`q\` matches title **or** description, any case.
+
+\`meta.totalItems\` counts only the matching products.`;
+
+const imageUpload = z.object({
+  image: z.string().meta({
+    description: "JPEG, PNG or WebP, up to 2 MB",
+    override: { type: "string", format: "binary" },
+  }),
+});
+
+// ---- The document ----
+
+/**
+ * zod's `.int()` adds "between -9007199254740991 and 9007199254740991"
+ * (`Number.MAX_SAFE_INTEGER`, the biggest whole number JavaScript stores
+ * exactly). True, but noise in docs, so drop those two limits everywhere.
+ * Only the docs change; the real checks stay the same.
+ */
+function hideSafeIntegerLimits({ jsonSchema }: { jsonSchema: { minimum?: unknown; maximum?: unknown } }) {
+  if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum;
+  if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum;
+}
+
+export const openApiDocument = createDocument({
+  openapi: "3.1.0",
+  info: {
+    title: "backend-concepts API",
+    version: "1.0.0",
+    description: `Express + TypeScript learning project: a small shop.
+
+- **Shop**: published products, public.
+- **Auth**: sign up, log in (returns a JWT), \`/auth/me\`.
+- **Cart, Checkout, Orders**: need a login token.
+- **Admin**: needs an **admin** token.
+
+**Logging in here:** under **Authentication**, pick **login**, type your email and password, and click **Authorize**. Every locked endpoint then sends the token. It lasts 15 minutes; Authorize again after that. (Or pick **bearerAuth** and paste a token from *Log in*.)
+
+Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) are not part of this page; see the README.`,
+  },
+  servers: [{ url: "http://localhost:3040", description: "Local" }],
+  tags: [
+    { name: "Shop", description: "Published products. No login." },
+    { name: "Auth", description: "Accounts and tokens." },
+    { name: "Cart", description: "Your cart. Login needed." },
+    { name: "Checkout", description: "Pay with Stripe (test mode). Card 4242 4242 4242 4242." },
+    { name: "Orders", description: "Your orders. Login needed." },
+    { name: "Admin: products", description: "All products, drafts included. Admin token needed." },
+    { name: "Admin: users", description: "Manage users. Admin token needed." },
+  ],
+  components: {
+    securitySchemes: {
+      // The Authorize button: Scalar sends email + password to /auth/token
+      // and uses the `access_token` it gets back on every locked endpoint.
+      login: {
+        type: "oauth2",
+        description: "Your email and password. Scalar gets the token from `/auth/token`.",
+        flows: { password: { tokenUrl: "/auth/token", scopes: {} } },
+      },
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+        description: "The `accessToken` from Log in.",
+      },
+    },
+  },
+  paths: {
+    // ---------------- Shop ----------------
+    "/shop/products": {
+      get: {
+        tags: ["Shop"],
+        summary: "List published products",
+        description: listDescription,
+        requestParams: { query: productListFields.omit({ isPublished: true }) },
+        responses: { "200": productList, "400": invalidQuery },
+      },
+    },
+    "/shop/products/{id}": {
+      get: {
+        tags: ["Shop"],
+        summary: "Get a published product",
+        requestParams: idParam,
+        responses: {
+          "200": dataOnly("The product", productResponseSchema),
+          "400": badId,
+          "404": message("No such product, or it's a draft"),
+        },
+      },
+    },
+
+    // ---------------- Auth ----------------
+    "/auth/signup": {
+      post: {
+        tags: ["Auth"],
+        summary: "Sign up",
+        description: "New accounts are always `customer`. A `role` in the body is dropped.",
+        requestBody: { content: { "application/json": { schema: userSchema } } },
+        responses: {
+          "201": withData("Signed up", userResponseSchema),
+          "400": invalidBody,
+          "409": message("Email already exists"),
+        },
+      },
+    },
+    "/auth/login": {
+      post: {
+        tags: ["Auth"],
+        summary: "Log in",
+        description: "Returns a JWT. Send it as `Authorization: Bearer <accessToken>`.",
+        requestBody: { content: { "application/json": { schema: loginSchema } } },
+        responses: {
+          "200": withData("Logged in", z.object({ accessToken: z.string() })),
+          "400": invalidBody,
+          "401": message("Invalid email or password"),
+        },
+      },
+    },
+    "/auth/token": {
+      post: {
+        tags: ["Auth"],
+        summary: "Log in (OAuth2 form, for docs tools)",
+        description:
+          "The same login as *Log in*, in the standard OAuth2 \"password\" format that docs pages use for their Authorize button: a form with `username` (your email) and `password`, and `access_token` at the top level of the answer. Apps can keep using *Log in*.",
+        requestBody: { content: { "application/x-www-form-urlencoded": { schema: tokenRequestSchema } } },
+        responses: {
+          "200": json(
+            "Logged in",
+            z.object({
+              access_token: z.string(),
+              token_type: z.literal("bearer"),
+              expires_in: z.number().int().meta({ description: "Seconds until the token expires" }),
+            }),
+          ),
+          "400": json(
+            "Wrong email or password (`invalid_grant`), or a bad form (`Invalid body`)",
+            z.union([z.object({ error: z.string(), error_description: z.string() }), validationErrorSchema]),
+          ),
+        },
+      },
+    },
+    "/auth/me": {
+      get: {
+        tags: ["Auth"],
+        summary: "Who am I",
+        security: loggedIn,
+        responses: {
+          "200": dataOnly("Your user", userResponseSchema),
+          "401": unauthorized,
+          "404": message("User no longer exists"),
+        },
+      },
+    },
+
+    // ---------------- Cart ----------------
+    "/cart": {
+      get: {
+        tags: ["Cart"],
+        summary: "Get my cart",
+        security: loggedIn,
+        responses: {
+          "200": dataOnly("Cart items (empty list if none)", z.array(cartItemResponseSchema)),
+          "401": unauthorized,
+        },
+      },
+      delete: {
+        tags: ["Cart"],
+        summary: "Clear my cart",
+        security: loggedIn,
+        responses: {
+          "200": withData("Cart cleared", z.array(cartItemResponseSchema)),
+          "401": unauthorized,
+        },
+      },
+    },
+    "/cart/items": {
+      post: {
+        tags: ["Cart"],
+        summary: "Add one unit",
+        description: "Adds 1 of this product. Send it again to add more.",
+        security: loggedIn,
+        requestBody: { content: { "application/json": { schema: cartItemSchema } } },
+        responses: {
+          "201": withData("Product added to cart", z.array(cartItemResponseSchema)),
+          "400": invalidBody,
+          "401": unauthorized,
+          "404": message("Product not found or not published"),
+        },
+      },
+      delete: {
+        tags: ["Cart"],
+        summary: "Remove one unit",
+        description: "Removes 1 of this product; the line goes away at 0.",
+        security: loggedIn,
+        requestBody: { content: { "application/json": { schema: cartItemSchema } } },
+        responses: {
+          "200": withData("Product removed from cart", z.array(cartItemResponseSchema)),
+          "400": invalidBody,
+          "401": unauthorized,
+        },
+      },
+    },
+    "/cart/quote": {
+      get: {
+        tags: ["Cart"],
+        summary: "Download my cart as a PDF",
+        security: loggedIn,
+        responses: {
+          "200": {
+            description: "A PDF quote",
+            content: { "application/pdf": { schema: z.string().meta({ override: { type: "string", format: "binary" } }) } },
+          },
+          "400": message("Cart is empty"),
+          "401": unauthorized,
+        },
+      },
+    },
+
+    // ---------------- Checkout & orders ----------------
+    "/checkout": {
+      post: {
+        tags: ["Checkout"],
+        summary: "Start checkout",
+        description:
+          "Turns the cart into a `pending` order and returns Stripe's payment page. Open `url` in a browser and pay; Stripe then sends the browser to `/checkout/success`.",
+        security: loggedIn,
+        responses: {
+          "201": withData(
+            "Checkout started",
+            z.object({ orderId: z.number().int(), url: z.string().meta({ description: "Stripe's payment page" }) }),
+          ),
+          "400": message("Cart is empty"),
+          "401": unauthorized,
+        },
+      },
+    },
+    "/checkout/success": {
+      get: {
+        tags: ["Checkout"],
+        summary: "Payment success (opened by Stripe)",
+        description:
+          "Public, because Stripe redirects the browser here. The server asks Stripe whether the session is paid, then marks the order paid and empties the cart.",
+        requestParams: {
+          query: z.object({ session_id: z.string().meta({ description: "Starts with `cs_`", example: "cs_test_..." }) }),
+        },
+        responses: {
+          "200": withData("Payment received", z.object({ orderId: z.number().int() })),
+          "400": message("session_id is missing or invalid"),
+          "402": message("Payment not completed"),
+          "404": message("Order not found"),
+        },
+      },
+    },
+    "/checkout/cancel": {
+      get: {
+        tags: ["Checkout"],
+        summary: "Payment cancelled (opened by Stripe)",
+        responses: { "200": message("Payment cancelled. Your cart is unchanged.") },
+      },
+    },
+    "/orders": {
+      get: {
+        tags: ["Orders"],
+        summary: "My orders",
+        description: "Newest first, with their items.",
+        security: loggedIn,
+        responses: {
+          "200": dataOnly("Your orders", z.array(orderResponseSchema)),
+          "401": unauthorized,
+        },
+      },
+    },
+
+    // ---------------- Admin: products ----------------
+    "/admin/products": {
+      get: {
+        tags: ["Admin: products"],
+        summary: "List all products",
+        description: `${listDescription}\n\nAdmin only: \`isPublished\` = \`true\` | \`false\` (\`false\` = drafts).`,
+        security: loggedIn,
+        requestParams: { query: productListFields },
+        responses: { "200": productList, "400": invalidQuery, "401": unauthorized, "403": forbidden },
+      },
+      post: {
+        tags: ["Admin: products"],
+        summary: "Add a product",
+        security: loggedIn,
+        requestBody: { content: { "application/json": { schema: productSchema } } },
+        responses: {
+          "201": withData("Product added", productResponseSchema),
+          "400": invalidBody,
+          "401": unauthorized,
+          "403": forbidden,
+        },
+      },
+    },
+    "/admin/products/{id}": {
+      get: {
+        tags: ["Admin: products"],
+        summary: "Get any product",
+        security: loggedIn,
+        requestParams: idParam,
+        responses: {
+          "200": dataOnly("The product", productResponseSchema),
+          "400": badId,
+          "401": unauthorized,
+          "403": forbidden,
+          "404": message("Product not found"),
+        },
+      },
+      put: {
+        tags: ["Admin: products"],
+        summary: "Replace a product",
+        description: "Send the full product. The image stays as it is.",
+        security: loggedIn,
+        requestParams: idParam,
+        requestBody: { content: { "application/json": { schema: productSchema } } },
+        responses: {
+          "200": withData("Product updated", productResponseSchema),
+          "400": invalidBody,
+          "401": unauthorized,
+          "403": forbidden,
+          "404": message("Product not found"),
+        },
+      },
+      delete: {
+        tags: ["Admin: products"],
+        summary: "Delete a product",
+        description: "Also deletes its image file.",
+        security: loggedIn,
+        requestParams: idParam,
+        responses: {
+          "200": message("Product deleted successfully"),
+          "400": badId,
+          "401": unauthorized,
+          "403": forbidden,
+          "404": message("Product not found"),
+        },
+      },
+    },
+    "/admin/products/{id}/image": {
+      post: {
+        tags: ["Admin: products"],
+        summary: "Upload a product image",
+        description: "Form-data with one file in the field `image`. Replaces (and deletes) the old image.",
+        security: loggedIn,
+        requestParams: idParam,
+        requestBody: { content: { "multipart/form-data": { schema: imageUpload } } },
+        responses: {
+          "200": withData("Image uploaded", productResponseSchema),
+          "400": message("No file, wrong type, or a bad id"),
+          "401": unauthorized,
+          "403": forbidden,
+          "404": message("Product not found"),
+          "413": message("Image must be 2 MB or smaller"),
+        },
+      },
+    },
+
+    // ---------------- Admin: users ----------------
+    "/admin/users": {
+      get: {
+        tags: ["Admin: users"],
+        summary: "List users",
+        security: loggedIn,
+        responses: {
+          "200": dataOnly("All users", z.array(userResponseSchema)),
+          "401": unauthorized,
+          "403": forbidden,
+        },
+      },
+      post: {
+        tags: ["Admin: users"],
+        summary: "Add a user",
+        description: "Like signup, but the admin may choose the `role` (default `customer`).",
+        security: loggedIn,
+        requestBody: { content: { "application/json": { schema: addUserSchema } } },
+        responses: {
+          "201": withData("User added", userResponseSchema),
+          "400": invalidBody,
+          "401": unauthorized,
+          "403": forbidden,
+          "409": message("Email already exists"),
+        },
+      },
+    },
+    "/admin/users/{id}": {
+      get: {
+        tags: ["Admin: users"],
+        summary: "Get a user",
+        security: loggedIn,
+        requestParams: idParam,
+        responses: {
+          "200": dataOnly("The user", userResponseSchema),
+          "400": badId,
+          "401": unauthorized,
+          "403": forbidden,
+          "404": message("User not found"),
+        },
+      },
+      put: {
+        tags: ["Admin: users"],
+        summary: "Replace a user",
+        description: "The role can't be changed here.",
+        security: loggedIn,
+        requestParams: idParam,
+        requestBody: { content: { "application/json": { schema: userSchema } } },
+        responses: {
+          "200": withData("User updated", userResponseSchema),
+          "400": invalidBody,
+          "401": unauthorized,
+          "403": forbidden,
+          "404": message("User not found"),
+          "409": message("Email already in use"),
+        },
+      },
+      delete: {
+        tags: ["Admin: users"],
+        summary: "Delete a user",
+        security: loggedIn,
+        requestParams: idParam,
+        responses: {
+          "200": message("User deleted successfully"),
+          "400": badId,
+          "401": unauthorized,
+          "403": forbidden,
+          "404": message("User not found"),
+        },
+      },
+    },
+  },
+}, { override: hideSafeIntegerLimits });

@@ -1063,6 +1063,61 @@
           }
         },
         {
+          "id": "10dff019-3475-44bd-9463-27d3a26da186",
+          "name": "Login (OAuth2 form, for docs tools)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "",
+                  "// Same token as Login, but OAuth2 puts it at the top level as access_token.",
+                  "if (json.access_token) {",
+                  "  pm.collectionVariables.set(\"token\", json.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "description": "Always `password`"
+                },
+                {
+                  "key": "username",
+                  "value": "you@example.com",
+                  "description": "Your email (OAuth2 calls it username)"
+                },
+                {
+                  "key": "password",
+                  "value": "your-password",
+                  "description": "Your password"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "token"
+              ]
+            },
+            "description": "The same login as **Login**, in the standard OAuth2 \"password\" format used by API docs pages (the **Authorize** button at `/docs`): a form (`x-www-form-urlencoded`) with `grant_type=password`, `username` (your email) and `password`. 200 → `{ access_token, token_type: \"bearer\", expires_in }` (sets `token` too). Wrong email or password → 400 `{ error: \"invalid_grant\", error_description }`. Missing fields or another `grant_type` → 400 \"Invalid body\". Apps should keep using Login."
+          }
+        },
+        {
           "id": "87cd8c40-34f5-4f86-9a69-b0acfc5a1ccd",
           "name": "Me",
           "request": {
@@ -1075,6 +1130,30 @@
             ],
             "description": "The caller's own user, from the token (run Login first). 401 if the header is missing/malformed or the token is invalid or expired. 404 if the user was deleted after the token was issued.",
             "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Docs",
+      "description": "API documentation. Open `{{baseUrl}}/docs` in a **browser** for the Scalar page (all endpoints, Test Request, Authorize button). The OpenAPI document below is what that page draws; other tools (Postman Import, code generators) can read it too.",
+      "item": [
+        {
+          "id": "7a5a0477-4039-42b3-9e8b-33368027be68",
+          "name": "OpenAPI document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/openapi.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "openapi.json"
+              ]
+            },
+            "description": "The OpenAPI 3.1 description of every endpoint (JSON), built from the zod schemas in `openapi/document.ts`. Public."
           }
         }
       ]
