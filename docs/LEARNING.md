@@ -4,6 +4,12 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Secure headers with Helmet
+
+- Response headers tell the **browser** how to treat our answers: don't guess file types (`nosniff`), don't show us inside another site's frame (`X-Frame-Options`, clickjacking), only use HTTPS from now on (`Strict-Transport-Security`), and only run scripts from allowed places (`Content-Security-Policy`). Postman and curl ignore them; they protect browser users.
+- `helmet()` sets sane defaults in one line. Defaults are strict on purpose; loosen them **per route** where needed, not for the whole app: `/docs` allows Scalar's CDN script, `/images` allows other sites to show the images.
+- Test in a real browser: CSP problems only show up there (console + network tab).
+
 ## 2026-11-29 — Settings and a production build
 
 - Settings come from the **environment** (`process.env`), not the code. `.env` is only a convenience for your laptop; a host sets the same names in its dashboard. Check the required ones at startup, so a missing one stops the server with a clear message instead of a 500 later.

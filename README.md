@@ -76,6 +76,10 @@ Logging in on `/docs`: under **Authentication** (auth type **login**), type your
 
 Browsers only let a web page read answers from this API if the page's address is allowed. List the frontend addresses in `CORS_ORIGIN` (comma-separated), e.g. `CORS_ORIGIN=http://localhost:3000`. Missing → no browser page on another address can read the answers. Restart the server after changing it. Postman and curl aren't browsers, so CORS never applies to them.
 
+### Security headers (Helmet)
+
+Every response gets [Helmet](https://helmetjs.github.io/)'s headers, e.g. `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Strict-Transport-Security` (browsers use it only over HTTPS), and a strict `Content-Security-Policy`. `X-Powered-By` is removed. Two exceptions: `/images/*` sends `Cross-Origin-Resource-Policy: cross-origin` (so a frontend on another address can show them), and `/docs` allows the Scalar script from jsDelivr plus its inline start script.
+
 ### Lists (pagination, sorting, filtering, search)
 
 `GET /shop/products` and `GET /admin/products` return one page:

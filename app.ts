@@ -3,6 +3,7 @@ import "reflect-metadata";
 import express, { NextFunction, Request, Response } from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
+import helmet from "helmet";
 import { apiReference } from "@scalar/express-api-reference";
 import { openApiDocument } from "./openapi/document";
 import AppDataSource from "./utils/database.utils";
@@ -23,7 +24,10 @@ const app = express();
 // Hosts tell the app which port to use through PORT; on your laptop it's 3040.
 const PORT = Number(process.env.PORT) || 3040;
 
-app.disable("x-powered-by"); // don't tell clients which framework we run
+// Secure response headers (Helmet): e.g. nosniff, no framing, HTTPS-only
+// (HSTS), a strict Content-Security-Policy. It also removes X-Powered-By,
+// so clients don't learn which framework we run.
+app.use(helmet());
 
 // CORS: which websites may call this API from a browser (list in .env CORS_ORIGIN).
 app.use(cors({ origin: allowedOrigins }));
@@ -34,7 +38,14 @@ app.use(bodyParser.urlencoded({ extended: false }));
 // Public product images: GET /images/<file> sends uploads/products/<file>
 // (streamed, with Content-Type and caching headers). A missing file falls
 // through to the 404 below.
-app.use("/images", express.static(PRODUCT_IMAGES_DIR));
+// Helmet's default Cross-Origin-Resource-Policy (same-origin) would stop a
+// frontend on another address from showing these in an <img>, so allow that
+// here only.
+app.use(
+  "/images",
+  helmet.crossOriginResourcePolicy({ policy: "cross-origin" }),
+  express.static(PRODUCT_IMAGES_DIR),
+);
 
 app.use("/admin", requireAuth, requireAdmin, adminRoutes);
 app.use("/shop", shopRoutes);
@@ -54,6 +65,14 @@ app.get("/openapi.json", (_req, res) => {
 });
 app.use(
   "/docs",
+  // The docs page loads Scalar from jsDelivr and starts it with a small
+  // inline <script>. Helmet's default policy blocks both, so this page gets
+  // its own, looser one. The rest of the API keeps the strict default.
+  helmet.contentSecurityPolicy({
+    directives: {
+      scriptSrc: ["'self'", "https://cdn.jsdelivr.net", "'unsafe-inline'"],
+    },
+  }),
   apiReference({
     url: "/openapi.json",
     pageTitle: "backend-concepts API",

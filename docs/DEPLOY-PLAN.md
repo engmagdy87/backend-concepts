@@ -28,12 +28,13 @@ Course section 29, "Deploying our App". The course shows the classic way (dotenv
 - Test: `yarn build && yarn start:prod` runs; remove `DB_NAME` → refuses to start with a clear message.
 - Done: `PORT`, `requireEnv` for `DB_HOST` / `DB_USER` / `DB_NAME` (`DB_PASSWORD` may be empty), entities listed in `utils/database.utils.ts`. Found while doing it: the models imported `decimalToNumber` from `database.utils`, which now imports the models (a circle); moved it to `utils/number.utils.ts`. Tested by Claude Code: build runs on `PORT=3041`, products + `/docs` answer, decimal transformers attached, empty `DB_NAME` → "DB_NAME is missing in .env".
 
-### 2. Secure headers with Helmet (453)
+### 2. Secure headers with Helmet (453) ✅ (2026-11-29)
 
 - `app.use(helmet())`. It adds headers like `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `X-Frame-Options`, and a Content-Security-Policy.
 - The CSP would block the `/docs` page (it loads Scalar from jsDelivr and runs an inline script). Allow just that for `/docs`.
 - Remove our `app.disable("x-powered-by")` (Helmet does it).
 - Test: headers in Postman; `/docs` still works in the browser.
+- Done: `helmet@8` globally; `/docs` gets `script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'`; found on the way: Helmet's `Cross-Origin-Resource-Policy: same-origin` would stop a frontend on another address from showing `/images/*`, so that path sends `cross-origin`. Tested by Claude Code in Chrome: `/docs` loads (script, `openapi.json`, Scalar fonts) and Test Request → 200. Scalar tries `eval` once; it's blocked and nothing breaks, so `'unsafe-eval'` stays off.
 
 ### 3. Compression (454)
 
