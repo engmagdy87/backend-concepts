@@ -4,6 +4,13 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-30 — CI (continuous integration)
+
+- CI = a fresh machine checks every push automatically. It catches "works on my laptop" problems (a file not committed, a lock file out of date, a type error) before a host or a teammate does.
+- Without tests, CI can still check a lot: clean install from the lock file (`--immutable`), type-check, build, security audit. Tests are the next thing to add to the same file.
+- It should build the way the host will: same Node (`.nvmrc`), same Yarn (corepack), same commands.
+- The audit step fails only on high/critical holes in packages the server runs, so a dev-tool warning doesn't block every push.
+
 ## 2026-11-29 — Pinning the runtime
 
 - Without a pin, a host runs **its own default** Node version, which may not be yours; small differences break things that worked locally. Pin it where tools look: `engines` in `package.json` (hosts), `.nvmrc` (nvm, many hosts), and the package manager in `packageManager` (corepack picks Yarn 4, not Yarn 1).

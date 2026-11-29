@@ -32,6 +32,10 @@ The server listens on [http://localhost:3040](http://localhost:3040) (or `PORT` 
 | `yarn build` | Delete `dist/` and compile TypeScript into it again |
 | `yarn start:prod` | Run the compiled app (`node dist/app.js`) with `NODE_ENV=production` (no SQL query logs). Run `yarn build` first. Try it locally once before deploying |
 
+### CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and every pull request: Node from `.nvmrc`, Yarn 4 via corepack, `yarn install --immutable`, `tsc`, `yarn build`, and `yarn npm audit` (packages the server runs, high/critical only). Results are on the repo's **Actions** tab and as ✅ / ❌ next to each commit.
+
 ### Database
 
 The app never creates tables (`synchronize: false`). `db/schema.sql` builds all of them on an empty database:

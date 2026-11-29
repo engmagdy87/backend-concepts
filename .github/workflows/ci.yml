@@ -1,0 +1,41 @@
+# CI: on every push to main and every pull request, GitHub starts a fresh
+# Linux machine and checks the app the way a host would build it. A red ❌ on
+# the commit means "this would also fail on the server".
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Node (version from .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # corepack reads "packageManager" in package.json → Yarn 4.12, not Yarn 1.
+      - name: Use the pinned Yarn
+        run: corepack enable
+
+      # --immutable: fail if yarn.lock doesn't match package.json, so CI tests
+      # exactly the versions in the lock file.
+      - name: Install packages
+        run: yarn install --immutable
+
+      - name: Type-check
+        run: npx tsc --noEmit -p .
+
+      - name: Build
+        run: yarn build
+
+      # Known security holes in packages the server runs (dev tools skipped),
+      # high or critical only.
+      - name: Security audit
+        run: yarn npm audit --environment production --severity high --recursive
