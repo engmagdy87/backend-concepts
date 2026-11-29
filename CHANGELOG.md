@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Gzip compression (`compression`) for answers over 1 KB when the client accepts it; images and PDFs are skipped
 - Security headers on every response with `helmet` (replaces `app.disable("x-powered-by")`). `/images/*` allows other sites to show the images (`Cross-Origin-Resource-Policy: cross-origin`); `/docs` has a looser Content-Security-Policy for Scalar's script
 - `yarn start:prod`: runs the compiled app (`node dist/app.js`) with `NODE_ENV=production`; `yarn build` now clears `dist/` first
 - `PORT` in `.env` (default 3040), so a host can pick the port

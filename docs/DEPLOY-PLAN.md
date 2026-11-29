@@ -36,10 +36,11 @@ Course section 29, "Deploying our App". The course shows the classic way (dotenv
 - Test: headers in Postman; `/docs` still works in the browser.
 - Done: `helmet@8` globally; `/docs` gets `script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'`; found on the way: Helmet's `Cross-Origin-Resource-Policy: same-origin` would stop a frontend on another address from showing `/images/*`, so that path sends `cross-origin`. Tested by Claude Code in Chrome: `/docs` loads (script, `openapi.json`, Scalar fonts) and Test Request → 200. Scalar tries `eval` once; it's blocked and nothing breaks, so `'unsafe-eval'` stays off.
 
-### 3. Compression (454)
+### 3. Compression (454) ✅ (2026-11-29)
 
 - `app.use(compression())`. Big JSON lists and `/openapi.json` get gzipped; JPEG images are skipped (already compressed).
 - Test: `Content-Encoding: gzip` on `/openapi.json`; tiny responses (under 1 KB) are left alone.
+- Done: `compression@1.8` after Helmet. Measured: `/openapi.json` 35,679 → 5,183 bytes, 50 products 12,974 → 4,481; one product (346 B) and `/docs` (694 B) not compressed; WebP image not compressed; no `Accept-Encoding` → plain.
 
 ### 4. Request logging (455)
 

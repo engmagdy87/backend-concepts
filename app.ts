@@ -4,6 +4,7 @@ import express, { NextFunction, Request, Response } from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
 import helmet from "helmet";
+import compression from "compression";
 import { apiReference } from "@scalar/express-api-reference";
 import { openApiDocument } from "./openapi/document";
 import AppDataSource from "./utils/database.utils";
@@ -28,6 +29,11 @@ const PORT = Number(process.env.PORT) || 3040;
 // (HSTS), a strict Content-Security-Policy. It also removes X-Powered-By,
 // so clients don't learn which framework we run.
 app.use(helmet());
+
+// Gzip answers when the client says it can read gzip (Accept-Encoding).
+// Skips small answers (under 1 KB) and files that are already compressed
+// (JPEG, WebP, PDF). On a real host, the proxy/CDN often does this instead.
+app.use(compression());
 
 // CORS: which websites may call this API from a browser (list in .env CORS_ORIGIN).
 app.use(cors({ origin: allowedOrigins }));

@@ -4,6 +4,12 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Compression
+
+- The client says what it can read (`Accept-Encoding: gzip, br`); the server answers with `Content-Encoding: gzip`, and the client unpacks it. Clients that don't ask get plain text.
+- Text (JSON, HTML) shrinks a lot: `/openapi.json` 35 KB → 5 KB. Images, PDFs and zip files are already compressed; gzipping them again wastes CPU for nothing, so `compression` skips them (and anything under 1 KB).
+- It costs CPU on every answer. In bigger setups the proxy or CDN in front (nginx, Cloudflare) compresses, so the Node process doesn't have to.
+
 ## 2026-11-29 — Secure headers with Helmet
 
 - Response headers tell the **browser** how to treat our answers: don't guess file types (`nosniff`), don't show us inside another site's frame (`X-Frame-Options`, clickjacking), only use HTTPS from now on (`Strict-Transport-Security`), and only run scripts from allowed places (`Content-Security-Policy`). Postman and curl ignore them; they protect browser users.

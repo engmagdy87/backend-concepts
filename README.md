@@ -80,6 +80,10 @@ Browsers only let a web page read answers from this API if the page's address is
 
 Every response gets [Helmet](https://helmetjs.github.io/)'s headers, e.g. `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Strict-Transport-Security` (browsers use it only over HTTPS), and a strict `Content-Security-Policy`. `X-Powered-By` is removed. Two exceptions: `/images/*` sends `Cross-Origin-Resource-Policy: cross-origin` (so a frontend on another address can show them), and `/docs` allows the Scalar script from jsDelivr plus its inline start script.
 
+### Compression
+
+Answers over 1 KB are gzipped (`compression`) when the client sends `Accept-Encoding: gzip` (browsers, Postman and most HTTP clients do). `/openapi.json` goes from about 35 KB to 5 KB, a 50-product list from 13 KB to 4.5 KB. Images and PDFs are sent as they are (already compressed).
+
 ### Lists (pagination, sorting, filtering, search)
 
 `GET /shop/products` and `GET /admin/products` return one page:
