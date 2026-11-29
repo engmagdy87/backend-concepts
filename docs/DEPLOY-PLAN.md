@@ -73,7 +73,7 @@ Decide the host at this step. Things this app needs, whichever host:
 - **Socket.IO:** one instance is fine; many instances need sticky sessions + the Redis adapter → later.
 - **Stripe:** stays in test mode.
 - Postman: a "production" environment with the new `baseUrl`.
-- Tag `chapter-deploy` when it runs online.
+- Steps 1–6 are released as `chapter-production-ready`. Tag `chapter-deploy` only if this step adds code (e.g. `DB_SSL`); otherwise a README note is enough.
 
 ## Decisions
 

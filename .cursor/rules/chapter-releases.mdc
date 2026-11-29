@@ -7,7 +7,7 @@ alwaysApply: true
 
 The agent **decides** whether the current work is a new learning chapter. Do not wait for the user to ask. Do not tag every commit.
 
-Existing chapters: `chapter-json` → `chapter-mysql-products` → `chapter-mysql2` → `chapter-typeorm`. Next expected era: Prisma → `chapter-prisma`.
+Existing chapters: `chapter-json` → `chapter-mysql-products` → `chapter-mysql2` → `chapter-typeorm`. Course sections since then: `chapter-validation`, `chapter-files`, `chapter-pagination`, `chapter-payments`, `chapter-rest`, `chapter-websockets`, `chapter-production-ready` (deploy prep: settings, Helmet, compression, logs, health + shutdown, trust proxy). The actual deploy gets `chapter-deploy` only if it adds code. Next expected era: Prisma → `chapter-prisma`.
 
 Auth is tagged in **stages** (see `docs/AUTH-PLAN.md` → Stages): `chapter-auth-users` → `chapter-auth-jwt` → `chapter-auth-cart` → `chapter-auth-refresh` (refresh tokens + logout). Tag each stage on the commit that finishes it; work inside a stage is not a new tag.
 

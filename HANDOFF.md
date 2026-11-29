@@ -2,11 +2,20 @@
 
 ## Goal
 
-Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. List APIs (sort/filter/search) done 2026-11-29, see `docs/LIST-API-PLAN.md`. The next course section (deployment) is skipped until the project is finished.
+Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. List APIs (sort/filter/search) done 2026-11-29, see `docs/LIST-API-PLAN.md`. Deployment prep (course section 29) steps 1–6 are released as `chapter-production-ready` (on `6fb2fe4`, 2026-11-29); step 7 (actually deploying) is parked by the user.
 
 ## Done
 
-- **Refresh tokens + logout (2026-11-29):** see `docs/REFRESH-PLAN.md` (user asked for the professional approach). Table `refresh_tokens` (user ran the SQL; in `db/schema.sql`), `REFRESH_TOKEN_EXPIRES_IN` (604800) checked at startup. Login / `/auth/token` return a refresh token (32 random bytes base64url, SHA-256 hash stored). `POST /auth/refresh` (rotation; expiry checked first and stamps `revokedAt`; reuse after a 10 s grace → revoke all; parallel → one wins via `revokedAt IS NULL` + `affected`), `POST /auth/logout` (204 always), `POST /auth/logout-all` (requireAuth, 204). All tested with temp users (deleted). Postman: Login saves `refreshToken`, new Refresh / bad token / Log out / Log out all devices, cloud synced. `/docs` updated. A visual explainer + simulator was made for the user (claude.ai artifact). Later: cleanup job + `expiresAt` index, HttpOnly cookie. No chapter tag decided yet.
+- **Deployment prep, steps 1–6 (2026-11-29, pushed to `main`, `de660f3..6fb2fe4`):** see `docs/DEPLOY-PLAN.md` (course vs market vs repo table). Each step checked with `npx tsc --noEmit -p .` and run by Claude Code on the built app on spare port 3041/3042 (the user's dev server holds 3040):
+  1. `8f7bb23` — `PORT` (default 3040); `requireEnv` for `DB_HOST` / `DB_USER` / `DB_NAME` (`DB_PASSWORD` may be empty); TypeORM `entities` listed by class (the `models/*.model.ts` glob found nothing in `dist/`); `decimalToNumber` moved to `utils/number.utils.ts` (circular import with `database.utils`); `yarn build` = `rm -rf dist && tsc`, new `yarn start:prod`; `.env.example` deduplicated. Verified: built app serves products + `/docs`, Order/OrderItem decimal transformers attached, empty `DB_NAME` → `DB_NAME is missing in .env`. No orders in the DB, so no real order total was checked.
+  2. `4f14da3` — `helmet@8` globally (replaces `x-powered-by` disable); `/docs` CSP `script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'`; `/images` `Cross-Origin-Resource-Policy: cross-origin`. Verified in Chrome: `/docs` loads, Test Request → 200. Console still shows "Content Security Policy of your site blocks the use of `eval`" — harmless, `'unsafe-eval'` left off on purpose. 404 on `/favicon.ico` existed before.
+  3. `fec4fd5` — `compression`. `/openapi.json` 35,679 → 5,183 bytes; 50 products 12,974 → 4,481; < 1 KB and WebP not compressed.
+  4. `7f0c38b` — `morgan`: `dev` when `NODE_ENV=development`, else `combined`, to stdout. Verified no `Authorization` header or password in logs.
+  5. `cb3f7d5` — `GET /health` (`SELECT 1` → 200 `{status:"ok"}` / 503 `{status:"error"}`, skipped by morgan); shutdown on `SIGTERM`/`SIGINT`: `io.close()` (also closes the HTTP server) → `AppDataSource.destroy()` → exit, forced after 10 s. Verified: 503 by cutting DB via a TCP relay on 3307, socket client disconnected "server shutting down", exit 0, a slow in-flight request still answered, new requests refused. OpenAPI tag "System"; Postman folder "System" → "Health check"; Postman cloud synced (cloud matched the committed file before the PUT; read back OK).
+  6. `6fb2fe4` — `TRUST_PROXY` env (number of proxies, default 0) → `app.set("trust proxy", n)`. Verified: fake `X-Forwarded-For: 203.0.113.7` logged as `::1` with 0, as `203.0.113.7` with 1.
+  - README (Setup scripts, Security headers, Compression, Request logs, Health check and shutdown, HTTPS and proxies), CHANGELOG, LEARNING updated in each commit.
+  - The user tested none of steps 2–6 by hand in this session as far as the transcript shows (they only asked questions and said "commit").
+- **Refresh tokens + logout (2026-11-29):** see `docs/REFRESH-PLAN.md` (user asked for the professional approach). Table `refresh_tokens` (user ran the SQL; in `db/schema.sql`), `REFRESH_TOKEN_EXPIRES_IN` (604800) checked at startup. Login / `/auth/token` return a refresh token (32 random bytes base64url, SHA-256 hash stored). `POST /auth/refresh` (rotation; expiry checked first and stamps `revokedAt`; reuse after a 10 s grace → revoke all; parallel → one wins via `revokedAt IS NULL` + `affected`), `POST /auth/logout` (204 always), `POST /auth/logout-all` (requireAuth, 204). All tested with temp users (deleted). Postman: Login saves `refreshToken`, new Refresh / bad token / Log out / Log out all devices, cloud synced. `/docs` updated. A visual explainer + simulator was made for the user (claude.ai artifact). Later: cleanup job + `expiresAt` index, HttpOnly cookie. Released as `chapter-auth-refresh` (`e0dec50`).
 - **API docs (2026-11-29):** `GET /docs` (Scalar, viewer pinned to `@scalar/api-reference@1.78.1` on jsDelivr) + `GET /openapi.json`, built in `openapi/document.ts` with `zod-openapi@6.0.2` from the route zod schemas; response shapes in `openapi/schemas.ts`; a document-wide override hides zod's safe-integer limits. `POST /auth/token` (OAuth2 password form → `access_token`, reuses `loginService`, wrong credentials → 400 `invalid_grant`) powers the **Authorize** button (security scheme `login`, plus `bearerAuth` for pasting); `persistAuth: true`. `productListSchema` split into `productListFields` + refine (zod can't `.omit()` a refined schema). Tested in Chrome (Authorize → /auth/me 200) and by the user. Postman: Auth → "Login (OAuth2 form, for docs tools)" + new Docs folder (GET /openapi.json), cloud synced. No chapter tag.
 - **List APIs (2026-11-29):** see `docs/LIST-API-PLAN.md`. On `GET /shop/products` and `GET /admin/products`: sort (`?sort=id|price|title`, `?order=asc|desc`, ties by `id ASC`), filter (`?minPrice`, `?maxPrice`, admin-only `?isPublished`), search (`?q=` in title or description, `%`/`_` escaped). One `productListSchema` (extends `paginationSchema`), `parseListQuery(schema, query)`, model helpers `listOrder` / `filterWhere` / `listWhere(query, rules)` (shop passes `{ isPublished: true }`). Counts checked against SQL; the user tested every step in Postman. Postman: 7 new example requests + `sort`/`order`/`minPrice`/`maxPrice`/`isPublished`/`q` params (off by default); cloud synced after each step (the user's own Signup/Login edits in the cloud were merged into the local file first). Demo data: `yarn seed` (`db/seed-products.ts`, 48 DummyJSON products from 24 categories with photos, 8 drafts; refuses a non-empty table). No chapter tag.
 - **Schema file (M8, 2026-11-29):** `db/schema.sql` (6 tables, FK order, no GTID lines), exported from the old `nodejs-shop` and checked against the models and a temp-DB rebuild. The database is now `backend_concepts` (built fresh from the file; `DB_NAME` in `.env` + `.env.example`). `nodejs-shop` was dropped by the user; old data not copied. The user signed up again, set `role = 'admin'` by SQL, and tested products, image upload, cart and checkout. README: one "Database" section replaces the scattered SQL. Rule: table changes go into `db/schema.sql` too. No chapter tag (cleanup).
@@ -32,10 +41,26 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## In progress
 
-- **Deployment chapter (course section 29), started 2026-11-29:** the user un-skipped it. Plan in `docs/DEPLOY-PLAN.md` (course vs market vs repo, 7 steps). Steps 1–5 committed (`8f7bb23`, `4f14da3`, `fec4fd5`, `7f0c38b`, `cb3f7d5`; Postman cloud synced for `/health`). Step 6 (`TRUST_PROXY`) done, not committed. Next: step 7 (deploy; host not chosen yet, Cloudflare Tunnel discussed as the free option).
+- Branch `main`, in sync with `origin/main` at `6fb2fe4`.
+- Uncommitted: `HANDOFF.md` only.
+- **Deploy step 7 parked** by the user ("leave it for now"). Host not chosen.
+
+## Files
+
+- `docs/DEPLOY-PLAN.md` — deployment chapter plan; steps 1–6 ✅ with "Done:" notes, step 7 open, "Later" list.
+- `app.ts` — middleware order: `trust proxy` → helmet → compression → morgan (skips `/health`) → cors → body parsers → `/images` (CORP cross-origin) → `/health` → routes → `/openapi.json` + `/docs` (own CSP) → 404 → error handler; `start()` holds the shutdown handler.
+- `utils/database.utils.ts` — DataSource with required DB env and explicit entity list.
+- `utils/number.utils.ts` — now also `decimalToNumber`.
+- `utils/env.utils.ts` — `requireEnv`.
+- `.env.example` — adds `PORT`, `TRUST_PROXY`.
+- `package.json` — `build`, `start:prod`; deps `helmet`, `compression`, `morgan` (+ `@types/compression`, `@types/morgan`).
+- `openapi/document.ts` — `/health` under tag "System".
+- `postman/backend-concepts.postman_collection.json` — "System" folder.
 
 ## Decisions
 
+- **Deployment (2026-11-29):** balance course vs market. Kept from course: env vars, Helmet, compression, morgan. Changed: logs to stdout (not `access.log`); HTTPS at the host/proxy, no `https.createServer` / self-signed cert (optional experiment only); Heroku replaced by a free host. Added (not in course): `/health`, graceful shutdown, `trust proxy`. Stripe stays test-only online (live keys still refused). `TRUST_PROXY` is an env number, not a fixed `1` (wrong with no proxy → IP spoofing). `/health` checks the DB (503), one endpoint (no liveness/readiness split). Later list: Dockerfile, zod config schema, pino + request id, Sentry, rate limit on `/auth/*`, CI/CD, Stripe webhooks, uptime monitor/status page on `/health`, R2 for uploads.
+- **Free hosting comparison (web-searched 2026-11-29, mostly third-party blogs, verify before use):** recommended A) Cloudflare quick tunnel from the laptop (free, no account), then B) Render free web service + TiDB Cloud Starter (MySQL-compatible, needs TLS → a `DB_SSL` setting; FK/`schema.sql` compatibility untested). Render free: sleeps after 15 min, ~1 min wake, 750 h/month, ~5 GB bandwidth, disk wiped (uploads + seeded images lost). Rejected: Aiven (no new free MySQL since 2026-11-06), Fly.io and Railway (trial only), Koyeb (unclear), Oracle Always Free VM (card + heavy Linux setup, capacity errors). Northflank Sandbox reported always-on but may need a card. Cloudflare Workers can't run this app as is; Cloudflare Containers is paid; R2 has a free tier.
 - **Validation:** shape checks in zod schemas on the route (400); DB rules stay in services (404/409). Login schema is loose on purpose. `productId` must be a JSON number (`"6"` → 400). URL `:id` still uses `parseId` (a `validateParams` is a later idea).
 - **No guest cart.** `/cart` is for a logged-in user only. A visitor signs up or logs in, then adds items. There is nothing to merge.
 - **H5 (parallel add/remove lost updates) is parked as "Later".** An atomic-SQL + row-lock fix was written, then undone at the user's request as too advanced for now. The simple `increment`/`decrement` version is noted in `CODE_REVIEW.md`.
@@ -57,11 +82,13 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 - **Postman + API docs:** on every endpoint change, update the local Postman file, then do a cloud full replace (check the cloud for the user's own app edits first and merge them in), and update `openapi/document.ts`. The key is in `~/.cursor/mcp.json`; use it only with the user's OK.
 - **Docs with code:** CHANGELOG + LEARNING go in the same commit as finished features.
 - **Stray server process:** if code changes don't show up, check port 3040 (`lsof -i :3040`). On 2026-11-29 an orphaned old `tsx app.ts` held the port and nodemon's restarts failed silently; Claude Code isn't allowed to kill it, the user does.
-- **Deployment course section:** was skipped, then started by the user on 2026-11-29 (see In progress).
+- **Deployment:** everything must be free (user, 2026-11-29). The user asked to compare course material vs the professional market way and balance them for a learning app.
+- **Postman cloud sync** with the key from `~/.cursor/mcp.json` was OK'd for `/health` only; ask again next time.
 - **Course-driven chapters:** the user pastes each course section; write a `docs/<TOPIC>-PLAN.md` mapping lectures → steps, build one step at a time, tag each section `chapter-<topic>`.
 
 ## Blocked / open
 
+- **Deploy step 7:** waiting for the user to pick a host (A tunnel, B Render + TiDB, or other). Tag `chapter-deploy` only if step 7 adds code (e.g. `DB_SSL`); dashboard-only → README + release note, no tag.
 - **Leftovers from the review:**
   - Signup reveals existing emails via 409 (accepted).
   - Unused `ProductIdInput` / `UserIdInput`.
@@ -69,13 +96,9 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Next
 
-Agreed order (one roadmap; `CODE_REVIEW.md` holds the quality items, `docs/BACKEND-REFERENCE.md` → Drafts the feature items):
+1. When the user resumes the deploy: confirm the host choice, then write step 7 details in `docs/DEPLOY-PLAN.md` (for A: `cloudflared tunnel --url http://localhost:3040`, `TRUST_PROXY=1`, `APP_URL` = tunnel URL, `CORS_ORIGIN`; for B: `DB_SSL` setting, run `db/schema.sql` on TiDB, Render settings, health check path `/health`).
+2. After it runs online: README "Production" notes, CHANGELOG/LEARNING; `chapter-deploy` tag + Release only if step 7 added code.
+3. Then the roadmap: **Prisma era** (`chapter-prisma`) with migrations. Done/dropped earlier: M7 tests (dropped), M8 schema file, M11, list APIs, refresh tokens.
 
-1. ~~Automated tests (M7)~~ — dropped by the user (2026-11-29).
-2. ~~Database schema file (M8)~~ — done 2026-11-29 (`db/schema.sql`).
-3. ~~API path and status cleanup (M11)~~ — done in `chapter-rest`.
-4. ~~List APIs~~ — done 2026-11-29 (`docs/LIST-API-PLAN.md`).
-5. ~~Refresh tokens + logout~~ — done 2026-11-29 (`docs/REFRESH-PLAN.md`).
-6. **Prisma era** (`chapter-prisma`), with migrations.
+Also open, any time: small cleanups (L1, L5, L8, L9, L10, L12). Auth extras (reset) stay in `docs/AUTH-PLAN.md` → Nice later.
 
-Also open, any time: small cleanups (L1, L5, L8, L9, L10, L12). Auth extras (logout, refresh, reset) stay in `docs/AUTH-PLAN.md` → Nice later.
