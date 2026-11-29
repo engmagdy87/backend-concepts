@@ -4,6 +4,13 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — HTTPS at the host, and trust proxy
+
+- HTTPS needs a certificate a browser trusts. The course makes a **self-signed** one with `openssl` and starts `https.createServer`: it works, but browsers warn and phones / Stripe don't trust it. Today the **host or a proxy** (Railway, Render, Cloudflare, nginx + Let's Encrypt) holds a free, auto-renewed certificate, decrypts the request, and passes it to the app as plain HTTP on a private network. This is called **TLS termination**.
+- So the app no longer sees the real connection: the IP is the proxy's and the protocol is `http`. The proxy adds headers with the truth: `X-Forwarded-For` (visitor IP), `X-Forwarded-Proto` (`https`).
+- Anyone can send those headers, so Express ignores them until told how many proxies to trust (`app.set("trust proxy", n)`). Too low → every visitor looks like the proxy (one rate limit for everyone). Too high, or on with no proxy → visitors can fake their IP.
+- Tested: the same request with a fake `X-Forwarded-For: 203.0.113.7` is logged as `::1` with `TRUST_PROXY=0` and as `203.0.113.7` with `1`.
+
 ## 2026-11-29 — Health check and clean shutdown
 
 - A **health check** is a URL the host calls every few seconds. 200 → keep sending traffic; anything else → restart the app or route around it. "Alive" isn't enough: check what the app needs (here the database, `SELECT 1`) and answer **503** (Service Unavailable) if it's missing. No error details in the answer.

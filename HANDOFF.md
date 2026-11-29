@@ -32,7 +32,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## In progress
 
-- **Deployment chapter (course section 29), started 2026-11-29:** the user un-skipped it. Plan in `docs/DEPLOY-PLAN.md` (course vs market vs repo, 7 steps). Steps 1–4 committed (`8f7bb23`, `4f14da3`, `fec4fd5`, `7f0c38b`). Step 5 (`/health` + clean shutdown) done, not committed; Postman cloud synced. Next: step 6 (`trust proxy`).
+- **Deployment chapter (course section 29), started 2026-11-29:** the user un-skipped it. Plan in `docs/DEPLOY-PLAN.md` (course vs market vs repo, 7 steps). Steps 1–5 committed (`8f7bb23`, `4f14da3`, `fec4fd5`, `7f0c38b`, `cb3f7d5`; Postman cloud synced for `/health`). Step 6 (`TRUST_PROXY`) done, not committed. Next: step 7 (deploy; host not chosen yet, Cloudflare Tunnel discussed as the free option).
 
 ## Decisions
 

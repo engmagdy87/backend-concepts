@@ -56,11 +56,12 @@ Course section 29, "Deploying our App". The course shows the classic way (dotenv
 - Test: `/health`; `kill -TERM <pid>` logs a clean shutdown.
 - Done: `/health` in `app.ts` (skipped by morgan), shutdown on `SIGTERM` + `SIGINT` with `io.close()` (closes the HTTP server too) → `AppDataSource.destroy()`, forced exit after 10 s. OpenAPI tag "System", Postman folder "System" → "Health check". Tested by Claude Code on the built app (port 3041): 200; DB cut through a TCP relay → 503; SIGTERM with a socket connected → "server shutting down", exit 0; a slow request sent before SIGTERM still got its answer; new requests refused.
 
-### 6. HTTPS (457, 458)
+### 6. HTTPS (457, 458) ✅ (2026-11-29)
 
 - No HTTPS code in the app: the host gives us `https://…` with a real certificate.
 - `app.set("trust proxy", 1)`, so Express knows the original request was HTTPS and sees the real client IP (needed later for rate limits).
 - The course's self-signed server: optional experiment only (browsers warn, Stripe and phones don't trust it).
+- Done: `TRUST_PROXY` in `.env` (number of proxies, default `0`) instead of a fixed `1`, because the right value depends on where the app runs, and `1` with no proxy lets anyone fake their IP. Tested by Claude Code on the built app: a fake `X-Forwarded-For` is ignored with `0` and logged with `1`.
 
 ### 7. Deploy (459, 460, 462)
 

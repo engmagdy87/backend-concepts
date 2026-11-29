@@ -26,6 +26,14 @@ const app = express();
 // Hosts tell the app which port to use through PORT; on your laptop it's 3040.
 const PORT = Number(process.env.PORT) || 3040;
 
+// Online, a host's proxy sits in front of the app: it handles HTTPS and passes
+// the request on as plain HTTP, adding X-Forwarded-For (the visitor's IP) and
+// X-Forwarded-Proto (https). TRUST_PROXY = how many proxies to believe:
+// 0 on your laptop (none; otherwise anyone could fake their IP with that
+// header), 1 behind a host, 2 with Cloudflare in front of a host.
+// Then req.ip is the visitor (logs, later rate limits) and req.secure is true.
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || 0);
+
 // Secure response headers (Helmet): e.g. nosniff, no framing, HTTPS-only
 // (HSTS), a strict Content-Security-Policy. It also removes X-Powered-By,
 // so clients don't learn which framework we run.

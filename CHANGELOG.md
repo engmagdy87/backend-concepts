@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `TRUST_PROXY` in `.env` (default `0`): how many proxies to believe for `X-Forwarded-For` / `X-Forwarded-Proto`, so logs show the visitor's IP behind a host
 - `GET /health`: `200 { status: "ok" }` when the database answers, `503 { status: "error" }` when it doesn't. Not in the request log
 - Clean shutdown on `SIGTERM` / `SIGINT`: open requests finish, sockets disconnect, MySQL closes, then exit (forced after 10 s)
 - Request logs with `morgan` to stdout: `dev` format in development, `combined` (Apache style) otherwise. No headers or bodies, so no tokens or passwords
