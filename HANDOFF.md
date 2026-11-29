@@ -6,7 +6,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Done
 
-- **Deployment prep, steps 1–6 (2026-11-29, pushed to `main`, `de660f3..6fb2fe4`):** see `docs/DEPLOY-PLAN.md` (course vs market vs repo table). Each step checked with `npx tsc --noEmit -p .` and run by Claude Code on the built app on spare port 3041/3042 (the user's dev server holds 3040):
+- **Deployment prep, steps 1–6 — released `chapter-production-ready` (2026-11-29, annotated tag on `6fb2fe4`, pushed; Release https://github.com/engmagdy87/backend-concepts/releases/tag/chapter-production-ready). Name chosen by the user over `chapter-prod-prep` / `chapter-pre-deploy`; `chapter-deploy` is kept for step 7. Commits `de660f3..6fb2fe4`:** see `docs/DEPLOY-PLAN.md` (course vs market vs repo table). Each step checked with `npx tsc --noEmit -p .` and run by Claude Code on the built app on spare port 3041/3042 (the user's dev server holds 3040):
   1. `8f7bb23` — `PORT` (default 3040); `requireEnv` for `DB_HOST` / `DB_USER` / `DB_NAME` (`DB_PASSWORD` may be empty); TypeORM `entities` listed by class (the `models/*.model.ts` glob found nothing in `dist/`); `decimalToNumber` moved to `utils/number.utils.ts` (circular import with `database.utils`); `yarn build` = `rm -rf dist && tsc`, new `yarn start:prod`; `.env.example` deduplicated. Verified: built app serves products + `/docs`, Order/OrderItem decimal transformers attached, empty `DB_NAME` → `DB_NAME is missing in .env`. No orders in the DB, so no real order total was checked.
   2. `4f14da3` — `helmet@8` globally (replaces `x-powered-by` disable); `/docs` CSP `script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'`; `/images` `Cross-Origin-Resource-Policy: cross-origin`. Verified in Chrome: `/docs` loads, Test Request → 200. Console still shows "Content Security Policy of your site blocks the use of `eval`" — harmless, `'unsafe-eval'` left off on purpose. 404 on `/favicon.ico` existed before.
   3. `fec4fd5` — `compression`. `/openapi.json` 35,679 → 5,183 bytes; 50 products 12,974 → 4,481; < 1 KB and WebP not compressed.
@@ -41,8 +41,8 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## In progress
 
-- Branch `main`, in sync with `origin/main` at `6fb2fe4`.
-- Uncommitted: `HANDOFF.md` only.
+- Branch `main`. Last pushed commit before this handoff: `7ede6b3` (records the new chapter in `HANDOFF.md`, `docs/DEPLOY-PLAN.md`, `.cursor/rules/chapter-releases.mdc`). This handoff is committed and pushed on top.
+- Working tree clean after this commit. No code in progress.
 - **Deploy step 7 parked** by the user ("leave it for now"). Host not chosen.
 
 ## Files
@@ -56,6 +56,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 - `package.json` — `build`, `start:prod`; deps `helmet`, `compression`, `morgan` (+ `@types/compression`, `@types/morgan`).
 - `openapi/document.ts` — `/health` under tag "System".
 - `postman/backend-concepts.postman_collection.json` — "System" folder.
+- `.cursor/rules/chapter-releases.mdc` — chapter list now includes the course-section chapters up to `chapter-production-ready`.
 
 ## Decisions
 
