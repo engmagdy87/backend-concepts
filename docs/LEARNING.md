@@ -4,6 +4,15 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-11-29 — Request logging
+
+- An **access log** is one line per request: who, when, what, status, size, time. It answers "is anyone using it?", "what failed at 3 a.m.?", "which endpoint is slow?".
+- Log to **stdout** (the terminal), not a file: hosts and containers collect stdout, and a file on the server's disk is lost on the next deploy ("12-factor": logs are a stream).
+- Two formats for two readers: short and colored for you while coding (`dev`), the standard `combined` line for tools in production.
+- Never log secrets. Request logs stay safe by leaving out headers (`Authorization`) and bodies (passwords).
+- Behind a host's proxy, the IP in the log is the proxy's until Express is told to trust it (`trust proxy`, step 6 of the deploy plan).
+- Later: JSON logs (`pino`) with a request id, so one request's lines can be found together.
+
 ## 2026-11-29 — Compression
 
 - The client says what it can read (`Accept-Encoding: gzip, br`); the server answers with `Content-Encoding: gzip`, and the client unpacks it. Clients that don't ask get plain text.

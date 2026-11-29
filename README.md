@@ -84,6 +84,10 @@ Every response gets [Helmet](https://helmetjs.github.io/)'s headers, e.g. `X-Con
 
 Answers over 1 KB are gzipped (`compression`) when the client sends `Accept-Encoding: gzip` (browsers, Postman and most HTTP clients do). `/openapi.json` goes from about 35 KB to 5 KB, a 50-product list from 13 KB to 4.5 KB. Images and PDFs are sent as they are (already compressed).
 
+### Request logs
+
+One line per request in the terminal (`morgan`, to stdout, no log file). `yarn start` (development) prints the short `dev` format: `GET /shop/products 200 17.5 ms - 826`. Anything else (`yarn start:prod`) prints the standard `combined` format with IP, time, user agent: `::1 - - [29/Nov/2026:01:43:11 +0000] "GET /shop/products HTTP/1.1" 200 826 "-" "curl/8.7.1"`. Headers and bodies are never logged, so tokens and passwords stay out of the logs. Socket.IO connections aren't HTTP requests here; they keep their own `socket connected` lines.
+
 ### Lists (pagination, sorting, filtering, search)
 
 `GET /shop/products` and `GET /admin/products` return one page:

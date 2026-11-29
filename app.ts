@@ -5,6 +5,7 @@ import bodyParser from "body-parser";
 import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
+import morgan from "morgan";
 import { apiReference } from "@scalar/express-api-reference";
 import { openApiDocument } from "./openapi/document";
 import AppDataSource from "./utils/database.utils";
@@ -34,6 +35,13 @@ app.use(helmet());
 // Skips small answers (under 1 KB) and files that are already compressed
 // (JPEG, WebP, PDF). On a real host, the proxy/CDN often does this instead.
 app.use(compression());
+
+// One log line per request, printed to the terminal (stdout). Hosts collect
+// stdout as the app's logs; a log file on the server would be lost on every
+// redeploy. "dev" is short and colored; "combined" is the standard Apache
+// format (IP, time, request, status, size, referrer, browser).
+// Neither prints headers or bodies, so tokens and passwords never get logged.
+app.use(morgan(process.env.NODE_ENV === "development" ? "dev" : "combined"));
 
 // CORS: which websites may call this API from a browser (list in .env CORS_ORIGIN).
 app.use(cors({ origin: allowedOrigins }));

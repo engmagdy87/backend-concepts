@@ -42,11 +42,12 @@ Course section 29, "Deploying our App". The course shows the classic way (dotenv
 - Test: `Content-Encoding: gzip` on `/openapi.json`; tiny responses (under 1 KB) are left alone.
 - Done: `compression@1.8` after Helmet. Measured: `/openapi.json` 35,679 → 5,183 bytes, 50 products 12,974 → 4,481; one product (346 B) and `/docs` (694 B) not compressed; WebP image not compressed; no `Accept-Encoding` → plain.
 
-### 4. Request logging (455)
+### 4. Request logging (455) ✅ (2026-11-29)
 
 - `morgan`: `dev` format in development (short, colored), `combined` in production (standard Apache format). Both to stdout, not a file.
 - Never log tokens: morgan's formats don't include the `Authorization` header or bodies. Keep it that way.
 - Test: one line per request in the terminal.
+- Done: `morgan@1.12` after compression. Tested by Claude Code on spare ports: dev (`tsx`, 3042) prints `GET /shop/products?limit=2 200 17.504 ms - 826`; the production build (3041) prints the `combined` line. A login sent with `Authorization: Bearer SECRET-TOKEN` and password `SECRET-PASSWORD` → neither appears in either log.
 
 ### 5. Health check and clean shutdown (not in the course)
 

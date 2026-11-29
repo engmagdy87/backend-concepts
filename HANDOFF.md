@@ -32,7 +32,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## In progress
 
-- **Deployment chapter (course section 29), started 2026-11-29:** the user un-skipped it. Plan in `docs/DEPLOY-PLAN.md` (course vs market vs repo, 7 steps). Steps 1–2 committed (`8f7bb23`, `4f14da3`). Step 3 (compression) done, not committed; waiting for the user. Next: step 4 (morgan request logs).
+- **Deployment chapter (course section 29), started 2026-11-29:** the user un-skipped it. Plan in `docs/DEPLOY-PLAN.md` (course vs market vs repo, 7 steps). Steps 1–3 committed (`8f7bb23`, `4f14da3`, `fec4fd5`). Step 4 (morgan) done, not committed; waiting for the user. Next: step 5 (`/health` + clean shutdown).
 
 ## Decisions
 
