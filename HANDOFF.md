@@ -79,6 +79,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 - **Learning project:** explain in simple language and keep fixes basic; label advanced topics "later".
 - **One step at a time:** fix review points one at a time and wait for confirmation.
 - **No unasked commits:** don't commit or push unless asked. Push to `main` needs explicit confirmation.
+- **Review before commit (user, 2026-11-30):** never commit any change before the user has reviewed it. Leave it uncommitted, summarize it, wait for "commit". A "go" for a step is not a commit OK.
 - **Manual schema:** `synchronize: false`, so schema changes are manual SQL that the user runs, and they also go into `db/schema.sql`.
 - **Postman + API docs:** on every endpoint change, update the local Postman file, then do a cloud full replace (check the cloud for the user's own app edits first and merge them in), and update `openapi/document.ts`. The key is in `~/.cursor/mcp.json`; use it only with the user's OK.
 - **Docs with code:** CHANGELOG + LEARNING go in the same commit as finished features.
