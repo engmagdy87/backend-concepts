@@ -6,6 +6,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Done
 
+- **`docs/WORKFLOW.md` updated at the FE agent's request (2026-12-02):** checks = what each repo's `CLAUDE.md` lists (backend `tsc --noEmit`; frontend typecheck, lint, format, build, browser at 360/768/1280 px) + run the app; frontend may commit `.env.development` / `.env.production` with public `VITE_` URLs only; on any endpoint change, send the FE agent a short note (it regenerates types from `/openapi.json`).
 - **Mentor briefing updated for the frontend (2026-12-02, `e2661e1`):** `docs/MENTOR-BRIEFING.md` + artifact v9 (https://claude.ai/artifact/FUUW9S83wpQCNZ5GQ5GqKs): 98 commits, "Frontend" fact, "Frontend support" history entry, Q5 (refresh token now readable by JS in the test FE → HttpOnly cookie before the FE goes online), Q6 alternatives (rate limiting removed, it's done). The user organised the artifact into a claude.ai folder "backend-concepts" (link unchanged).
 - **Logo / favicon:** the user got two ChatGPT prompts (logo, then favicon from its symbol; 512×512, readable at 16 px). The favicon belongs in the **frontend** repo, not this API.
 - **`FRONTEND_URL` for Stripe (2026-12-02, `89abfee`, requested by the FE agent):** `RETURN_URL = (FRONTEND_URL || APP_URL)` without a trailing slash in `utils/stripe.utils.ts`; `success_url` / `cancel_url` in `services/checkout.service.ts` use it. Set → Stripe returns to the web app's `/checkout/success?session_id=...` / `/checkout/cancel`, and that page calls the existing public `GET /checkout/success?session_id=...`. Unset → same as before (API answers JSON; Postman flow unchanged). No new endpoint, no Postman change. Checked: `tsc`; `RETURN_URL` = `http://localhost:3040` when empty/unset, `http://localhost:3000` style when set (slash trimmed). **Not tested end to end** (needs the FE success page). Docs: `.env.example`, README payments section, `/docs` descriptions, CHANGELOG. Local `.env`: `FRONTEND_URL=http://localhost:3000` added (git-ignored).
@@ -91,6 +92,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Constraints
 
+- **Frontend notes (2026-12-02, `docs/WORKFLOW.md`):** whenever an endpoint's path, body, response or status codes change, write a short note for the user to pass to the FE agent. Never edit the frontend repo.
 - **Learning project:** explain in simple language and keep fixes basic; label advanced topics "later".
 - **One step at a time:** fix review points one at a time and wait for confirmation.
 - **No unasked commits:** don't commit or push unless asked. Push to `main` needs explicit confirmation.
