@@ -113,5 +113,5 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 3. Before ~2026-12-31: user decides Railway Hobby vs move vs delete.
 4. Then the roadmap: **Prisma era** (`chapter-prisma`) with migrations. Done/dropped earlier: M7 tests (dropped), M8 schema file, M11, list APIs, refresh tokens.
 
-Also open, any time: small cleanups (L1, L5, L8, L9, L10, L12). Auth extras (reset) stay in `docs/AUTH-PLAN.md` → Nice later.
+Also open, any time: small cleanups (L5, L8, L9, L10, L12; L1 done). Auth extras (reset) stay in `docs/AUTH-PLAN.md` → Nice later.
 
