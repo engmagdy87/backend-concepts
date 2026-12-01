@@ -14,7 +14,7 @@ Course section 29, "Deploying our App". The course shows the classic way (dotenv
 | Request logs | `morgan` → `access.log` file | Logs to **stdout** (the screen); the host collects them. Files are lost on redeploy. Big apps use JSON logs (`pino`) | No request logs | Step 4 (`morgan` to stdout) |
 | Health + shutdown | Not covered | `GET /health` for the host to check; close cleanly on `SIGTERM` (sent on every redeploy) | Missing | Step 5 |
 | HTTPS | `openssl` self-signed cert + `https.createServer` | The **host or proxy** does HTTPS (free Let's Encrypt certs). The app speaks plain HTTP behind it | Plain HTTP | Step 6: no code, just `trust proxy` |
-| Hosting | Heroku + `git push heroku` | Heroku has no free plan since 2022. Small apps: Railway, Render, Fly.io. Companies: Docker on AWS / GCP / Azure | Never deployed | Step 7 (pick a host then) |
+| Hosting | Heroku + `git push heroku` | Heroku has no free plan since 2022. Small apps: Railway, Render, Fly.io (mostly trial / paid now). Companies: Docker on AWS / GCP / Azure | Never deployed | Step 7: Railway trial |
 
 ## Steps
 
@@ -72,17 +72,61 @@ Found by checking the app against market practice after step 6 (2026-11-29). One
 3. **Pin the Node version** ✅ (2026-11-29): `"engines": { "node": "22.x" }` + `.nvmrc` (`22`), so the host doesn't pick its own default. Found on the way: `@types/node` was `^26` while Node 22 runs; now `^22`, `tsc` still passes. Checked: `yarn install --immutable` passes, `corepack yarn --version` → 4.12.0, build + `start:prod` → `/health` 200. On the host: make sure it uses corepack (Yarn 4), not its Yarn 1.
 4. **CI check** ✅ (2026-11-30): `.github/workflows/ci.yml` (push to `main` + pull requests): `actions/checkout@v7`, `actions/setup-node@v7` with `.nvmrc`, `corepack enable`, `yarn install --immutable`, `tsc`, `yarn build`, `yarn npm audit --environment production --severity high --recursive`. Same steps pass locally. First GitHub run (46316172724) passed; its warning "Node.js 20 is deprecated" led to `@v7` of both actions (they run on Node 24).
 
-### 7. Deploy (459, 460, 462)
+### 7. Deploy on Railway (459, 460, 462)
 
-Decide the host at this step. Things this app needs, whichever host:
+**Host chosen (user, 2026-12-01): Railway, on the 30-day trial** ($5 credit, no card). After that, about $5/month (Hobby) or move to Render + TiDB (free, but sleeps and loses uploads; see "Hosting options" below). Railway was chosen because app + real MySQL + a disk for uploads live in one project, with no code changes.
 
-- **MySQL** (hosted): run `db/schema.sql` once, then create the first admin by SQL.
-- **Settings** in the host's dashboard: everything in `.env.example`, a **new** `JWT_SECRET`, `APP_URL` = the public URL, `CORS_ORIGIN`.
-- **Uploads:** `uploads/` is on the server's disk, and most hosts wipe the disk on every deploy. Use a persistent volume for now; S3 / R2 → later.
-- **Socket.IO:** one instance is fine; many instances need sticky sessions + the Redis adapter → later.
-- **Stripe:** stays in test mode.
-- Postman: a "production" environment with the new `baseUrl`.
-- Steps 1–6 are released as `chapter-production-ready`. Tag `chapter-deploy` only if this step adds code (e.g. `DB_SSL`); otherwise a README note is enough.
+Do it in the Railway dashboard, in this order:
+
+1. **Sign up** at railway.com with GitHub (trial).
+2. **New Project → Deploy from GitHub repo → `backend-concepts`.** The first deploy will crash (`DB_HOST is missing in .env`): expected, the settings come next.
+3. **Add MySQL:** in the project, *+ New → Database → MySQL*. It gets its own volume for its data.
+4. **App service → Settings:**
+   - Build command: `yarn build`
+   - Start command: `yarn start:prod` (**must change**: the default runs `yarn start`, which is nodemon for development)
+   - Healthcheck path: `/health` (Railway checks it **while deploying** and only switches traffic to the new version when it answers 200; it doesn't keep checking afterwards)
+   - Node 22 comes from `engines` / `.nvmrc`, Yarn 4 from `packageManager` (check the build log says so).
+5. **Networking → Generate Domain** → e.g. `https://backend-concepts-production.up.railway.app`.
+6. **App service → Variables** (`.env` is never uploaded; `PORT` is set by Railway, don't add it):
+
+   | Variable | Value |
+   | --- | --- |
+   | `DB_HOST` | `${{MySQL.MYSQLHOST}}` |
+   | `DB_PORT` | `${{MySQL.MYSQLPORT}}` |
+   | `DB_USER` | `${{MySQL.MYSQLUSER}}` |
+   | `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+   | `DB_NAME` | `${{MySQL.MYSQLDATABASE}}` |
+   | `JWT_SECRET` | a **new** one: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` |
+   | `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN` | `900` / `604800` |
+   | `STRIPE_SECRET_KEY` | your `sk_test_...` key (test mode stays) |
+   | `APP_URL` | the domain from step 5 |
+   | `CORS_ORIGIN` | `http://localhost:3000` (or your frontend's address later) |
+   | `TRUST_PROXY` | `1` (Railway's proxy) |
+
+   `${{MySQL.…}}` are Railway "reference variables": they copy the MySQL service's values over the private network (the service must be named `MySQL`).
+7. **Volume for uploads:** app service → *Attach volume*, mount path `/app/uploads` (Railway runs the app from `/app`; the app writes to `uploads/products`, which multer creates). Without it, images vanish on every deploy.
+8. **Create the tables** (once): MySQL service → *Connect* → copy the **public** connection values, then from the laptop:
+   `mysql -h <public host> -P <public port> -u root -p <database> < db/schema.sql`
+9. **First admin:** sign up through the live URL (Postman), then in the MySQL service's *Data* tab (or `mysql`): `UPDATE users SET role = 'admin' WHERE email = '<you>';`
+10. **Postman:** a new environment "production" with `baseUrl` = the Railway domain.
+11. **Test online:** `/health`, `/docs` (Authorize), signup / login, add product + upload image, **redeploy and check the image is still there**, cart → checkout with card 4242, Socket.IO on the same URL, logs in the Railway *Logs* tab (morgan lines).
+12. **Watch the trial:** *Usage* tab. Before the 30 days end, decide: Hobby ($5/month), move to Render + TiDB, or delete the project.
+
+Not done online: `yarn seed` (it downloads images to the machine it runs on, not the Railway volume). Add a few products by hand instead.
+
+Code changes needed: none expected. Tag `chapter-deploy` only if this step adds code; otherwise README notes + a release note are enough.
+
+### Hosting options (compared 2026-11-29 / 12-01, mostly blogs; check before signing up)
+
+| Option | Free? | App | MySQL | Uploads kept | Always on |
+| --- | --- | --- | --- | --- | --- |
+| **Railway** (chosen) | 30-day trial, then ~$5/month | ✅ | Real MySQL, same project | ✅ volume | ✅ |
+| Laptop + Cloudflare quick tunnel | ✅ | your laptop | local | ✅ | ❌ laptop must be on |
+| Render free + TiDB Cloud Starter | ✅ | ✅ (sleeps after 15 min) | MySQL-compatible, TLS → needs `DB_SSL` | ❌ wiped | ❌ |
+| Oracle Always Free VM | ✅ (card) | you install everything | you install it | ✅ | ✅ |
+| Fly.io, Heroku | trial / paid | | | | |
+
+Not available for free: Aiven MySQL (closed to new free services 2026-11-06). Cloudflare Workers can't run this app as is; Cloudflare R2 is the later fix for uploads anywhere.
 
 ## Decisions
 

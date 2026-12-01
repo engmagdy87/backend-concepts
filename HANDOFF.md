@@ -90,7 +90,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Blocked / open
 
-- **Deploy step 7:** waiting for the user to pick a host (A tunnel, B Render + TiDB, or other). Tag `chapter-deploy` only if step 7 adds code (e.g. `DB_SSL`); dashboard-only → README + release note, no tag.
+- **Deploy step 7:** host chosen 2026-12-01: **Railway trial** (30 days, $5 credit, no card; then ~$5/month or move to Render + TiDB). Step-by-step checklist in `docs/DEPLOY-PLAN.md` → step 7 (uncommitted, for the user's review). The user does the dashboard steps; nothing deployed yet. Tag `chapter-deploy` only if step 7 adds code (e.g. `DB_SSL`); dashboard-only → README + release note, no tag.
 - **Leftovers from the review:**
   - Signup reveals existing emails via 409 (accepted).
   - Unused `ProductIdInput` / `UserIdInput`.
