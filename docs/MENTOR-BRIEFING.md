@@ -1,6 +1,6 @@
 # Mentor briefing — what was finished
 
-TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-01: 88 commits, 15 released chapters. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
+TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-01: 90 commits, 16 released chapters. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
 
 Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases
 
@@ -44,8 +44,8 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | (no tag) Schema file | `db/schema.sql` rebuilds the whole DB | Every table change goes into this file too |
 | `chapter-auth-refresh` | Refresh tokens, `/auth/refresh` (rotation), logout, logout on all devices | Hash stored, not the token; reuse after a 10 s grace → revoke all; expiry checked before reuse |
 | `chapter-production-ready` | Settings checked at startup, production build, Helmet, compression, request logs, `/health`, clean shutdown, `TRUST_PROXY` | Course vs market balanced (see below) |
-| (no tag) Gaps before going public | Security fixes (`proxy-addr` critical, `body-parser` high, `qs`), rate limits on login + sign-up, Node 22 pinned, GitHub Actions CI | Only failed logins count (10 / IP / 15 min, login + token share one count); no limit on refresh (random 256-bit token); CI builds like the host |
-| (no tag) Deploy on Railway | App + MySQL + uploads volume from GitHub; tables via `railway connect MySQL`; all flows tested online | Railway trial over Render + TiDB (real MySQL, uploads kept, no code changes); no code → no tag |
+| (in `chapter-deploy`) Gaps before going public | Security fixes (`proxy-addr` critical, `body-parser` high, `qs`), rate limits on login + sign-up, Node 22 pinned, GitHub Actions CI | Only failed logins count (10 / IP / 15 min, login + token share one count); no limit on refresh (random 256-bit token); CI builds like the host |
+| `chapter-deploy` | Deploy on Railway: app + MySQL + uploads volume from GitHub; tables via `railway connect MySQL`; all flows tested online | Railway trial over Render + TiDB (real MySQL, uploads kept, no code changes); released with the gaps above |
 
 ## Production-ready: course vs what was done
 

@@ -41,7 +41,7 @@ Live at **https://backend-concepts-production.up.railway.app** (Railway trial, 2
 - Tables: `railway connect MySQL`, then `source db/schema.sql` at the `mysql>` prompt. First admin by SQL, as locally.
 - Logs: Railway → service → Deployments → View logs (morgan lines). Socket.IO requests skip Express, so they only show in `railway logs --http`.
 - Socket.IO: connect Postman to the same `https://…` URL; a production token is needed (local tokens are signed with another `JWT_SECRET`).
-- Full checklist and problems met: [`docs/DEPLOY-PLAN.md`](docs/DEPLOY-PLAN.md) → step 7.
+- Step-by-step guide: [`docs/RAILWAY-GUIDE.md`](docs/RAILWAY-GUIDE.md). Decisions and problems met: [`docs/DEPLOY-PLAN.md`](docs/DEPLOY-PLAN.md) → step 7.
 
 ### CI
 
