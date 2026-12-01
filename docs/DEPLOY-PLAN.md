@@ -72,7 +72,7 @@ Found by checking the app against market practice after step 6 (2026-11-29). One
 3. **Pin the Node version** ✅ (2026-11-29): `"engines": { "node": "22.x" }` + `.nvmrc` (`22`), so the host doesn't pick its own default. Found on the way: `@types/node` was `^26` while Node 22 runs; now `^22`, `tsc` still passes. Checked: `yarn install --immutable` passes, `corepack yarn --version` → 4.12.0, build + `start:prod` → `/health` 200. On the host: make sure it uses corepack (Yarn 4), not its Yarn 1.
 4. **CI check** ✅ (2026-11-30): `.github/workflows/ci.yml` (push to `main` + pull requests): `actions/checkout@v7`, `actions/setup-node@v7` with `.nvmrc`, `corepack enable`, `yarn install --immutable`, `tsc`, `yarn build`, `yarn npm audit --environment production --severity high --recursive`. Same steps pass locally. First GitHub run (46316172724) passed; its warning "Node.js 20 is deprecated" led to `@v7` of both actions (they run on Node 24).
 
-### 7. Deploy on Railway (459, 460, 462)
+### 7. Deploy on Railway (459, 460, 462) ✅ (2026-12-01)
 
 **Host chosen (user, 2026-12-01): Railway, on the 30-day trial** ($5 credit, no card). After that, about $5/month (Hobby) or move to Render + TiDB (free, but sleeps and loses uploads; see "Hosting options" below). Railway was chosen because app + real MySQL + a disk for uploads live in one project, with no code changes.
 
@@ -105,8 +105,7 @@ Do it in the Railway dashboard, in this order:
 
    `${{MySQL.…}}` are Railway "reference variables": they copy the MySQL service's values over the private network (the service must be named `MySQL`).
 7. **Volume for uploads:** app service → *Attach volume*, mount path `/app/uploads` (Railway runs the app from `/app`; the app writes to `uploads/products`, which multer creates). Without it, images vanish on every deploy.
-8. **Create the tables** (once): MySQL service → *Connect* → copy the **public** connection values, then from the laptop:
-   `mysql -h <public host> -P <public port> -u root -p <database> < db/schema.sql`
+8. **Create the tables** (once), from the laptop, without opening MySQL to the internet: `railway link` (pick the project + `MySQL` service), then `railway connect MySQL` (opens a `mysql>` prompt through a temporary tunnel), then at that prompt: `source db/schema.sql`. (Typing `source` in zsh instead of at `mysql>` fails harmlessly.)
 9. **First admin:** sign up through the live URL (Postman), then in the MySQL service's *Data* tab (or `mysql`): `UPDATE users SET role = 'admin' WHERE email = '<you>';`
 10. **Postman:** a new environment "production" with `baseUrl` = the Railway domain.
 11. **Test online:** `/health`, `/docs` (Authorize), signup / login, add product + upload image, **redeploy and check the image is still there**, cart → checkout with card 4242, Socket.IO on the same URL, logs in the Railway *Logs* tab (morgan lines).
@@ -114,7 +113,11 @@ Do it in the Railway dashboard, in this order:
 
 Not done online: `yarn seed` (it downloads images to the machine it runs on, not the Railway volume). Add a few products by hand instead.
 
-Code changes needed: none expected. Tag `chapter-deploy` only if this step adds code; otherwise README notes + a release note are enough.
+Done (2026-12-01): live at https://backend-concepts-production.up.railway.app (project "eloquent-friendship", service `backend-concepts`, database service `MySQL`, volume at `/app/uploads`). Railpack built it with Node 22 from `engines`. Checked by Claude Code: `/health` 200 `{"status":"ok"}`, `/docs` 200, unknown path 404, gzip and HSTS headers present. Checked by the user: tables created, admin user, products added by hand with images, image still there after a redeploy, checkout with 4242 → back on the Railway URL → order `paid`, morgan lines with the real IP in the Railway logs. Socket.IO in Postman (user): `products:changed` in both tabs, `order:paid` only in the logged-in tab, bad token refused. Claude Code also checked the raw handshake (polling + WebSocket upgrade through Railway's proxy). Tip: Socket.IO traffic doesn't appear in morgan's logs (Socket.IO answers before Express); use `railway logs --http` to see it.
+
+Problems on the way: the first deploy ran `yarn start` (nodemon) and crashed with `DB_HOST is missing in .env` while the dashboard still said "Online" → set Start command `yarn start:prod` and the variables, then redeploy. `MYSQL_PUBLIC_URL` didn't exist (public access off) → used `railway connect MySQL` instead of turning it on.
+
+Code changes needed: none, so no `chapter-deploy` tag (README "Production" notes instead).
 
 ### Hosting options (compared 2026-11-29 / 12-01, mostly blogs; check before signing up)
 

@@ -1,6 +1,6 @@
 # Mentor briefing — what was finished
 
-TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-11-30: 87 commits, 15 released chapters.
+TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-01: 88 commits, 15 released chapters. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
 
 Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases
 
@@ -11,6 +11,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | API | 30 operations, documented at `/docs` (Scalar) from `/openapi.json` (built from the zod schemas) |
 | Auth | Access JWT (15 min, Bearer) + refresh token (7 days, stored as SHA-256 hash, rotated) |
 | Roles | `customer` (default) / `admin` (first admin by SQL) |
+| Deploy | Railway (30-day trial): app + MySQL + volume for uploads, Stripe test mode. Everything re-tested online, sockets included |
 | Tests | Manual (Postman collection, 44 requests, synced to Postman cloud). GitHub CI on every push: `--immutable` install, `tsc`, build, security audit. No automated tests yet |
 
 ## Eras 1–3 (Aug – Nov)
@@ -44,6 +45,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | `chapter-auth-refresh` | Refresh tokens, `/auth/refresh` (rotation), logout, logout on all devices | Hash stored, not the token; reuse after a 10 s grace → revoke all; expiry checked before reuse |
 | `chapter-production-ready` | Settings checked at startup, production build, Helmet, compression, request logs, `/health`, clean shutdown, `TRUST_PROXY` | Course vs market balanced (see below) |
 | (no tag) Gaps before going public | Security fixes (`proxy-addr` critical, `body-parser` high, `qs`), rate limits on login + sign-up, Node 22 pinned, GitHub Actions CI | Only failed logins count (10 / IP / 15 min, login + token share one count); no limit on refresh (random 256-bit token); CI builds like the host |
+| (no tag) Deploy on Railway | App + MySQL + uploads volume from GitHub; tables via `railway connect MySQL`; all flows tested online | Railway trial over Render + TiDB (real MySQL, uploads kept, no code changes); no code → no tag |
 
 ## Production-ready: course vs what was done
 
@@ -55,6 +57,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | Compression | `compression()` | Same | Proxy/CDN would do it at scale |
 | Logs | morgan → file | morgan → stdout | Hosts collect stdout; files vanish on redeploy |
 | HTTPS | Self-signed cert in Node | Host / proxy does HTTPS; `TRUST_PROXY` setting | TLS termination is the market norm |
+| Hosting | Heroku | Railway (trial) | Heroku has no free plan; Railway keeps real MySQL and uploads with no code changes |
 | Not in course | | `/health` (DB check, 503) + clean SIGTERM shutdown | Hosts health-check and stop the app on every deploy |
 | Not in course | | Rate limits on login and sign-up (429) | A public login URL gets password-guessing bots within hours |
 | Not in course | | Dependency audit + fixes, Node 22 pinned, GitHub CI | Critical/high advisories in packages every request uses; same Node and build as the host |
@@ -72,8 +75,8 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 
 1. **Money type:** `products.price` is `DOUBLE`, orders use `DECIMAL(10,2)`. Fix now, or during the Prisma move?
 2. **Tests:** automated tests were dropped to keep moving. CI now runs on every push, so tests would be one more step there. Is that a risk worth fixing before Prisma?
-3. **Free hosting:** Cloudflare quick tunnel first, then Render (free) + TiDB Cloud (MySQL-compatible)? Or something else?
-4. **Payments:** success is confirmed on the redirect (`sessions.retrieve`), no webhooks yet. Add webhooks before deploying?
+3. **After the Railway trial (~2026-12-31):** pay ~$5/month (Hobby), or move to Render free + TiDB (app sleeps, uploads wiped → R2 first)?
+4. **Payments:** success is confirmed on the redirect (`sessions.retrieve`), no webhooks yet. Now that there's a public URL, add webhooks next?
 5. **Refresh token** in the JSON body (not an HttpOnly cookie), because there's no browser frontend yet. OK for now?
 6. **Next era:** Prisma with migrations is next. Is that the right order, or first rate limiting / webhooks / a frontend?
 

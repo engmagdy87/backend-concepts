@@ -4,6 +4,15 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-12-01 — Deploying to a host (Railway)
+
+- The host builds from GitHub and runs the **start command you give it**. The default was `yarn start` (nodemon, for development) → set `yarn start:prod`.
+- "Online" in a dashboard doesn't mean the app works: read the deploy logs. Ours crashed on the first run (`DB_HOST is missing in .env`) because settings live in the host's **variables**, not in `.env`.
+- Services in one project talk over a **private network** (`mysql.railway.internal`); reference variables (`${{MySQL.MYSQLHOST}}`) copy values so no password is typed twice.
+- Keep the database off the internet: a temporary tunnel (`railway connect MySQL`) is enough to run `db/schema.sql` once.
+- A container's disk is thrown away on each deploy. Files that must stay (uploads) need a **volume** (or object storage like R2, later).
+- What we built earlier paid off: `/health` gates each deploy, `TRUST_PROXY=1` puts the real IP in the logs, morgan → stdout shows up in the host's log viewer, HTTPS came free from the host.
+
 ## 2026-11-30 — CI (continuous integration)
 
 - CI = a fresh machine checks every push automatically. It catches "works on my laptop" problems (a file not committed, a lock file out of date, a type error) before a host or a teammate does.

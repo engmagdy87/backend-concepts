@@ -2,10 +2,11 @@
 
 ## Goal
 
-Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. List APIs (sort/filter/search) done 2026-11-29, see `docs/LIST-API-PLAN.md`. Deployment prep (course section 29) steps 1–6 are released as `chapter-production-ready` (on `6fb2fe4`, 2026-11-29); step 7 (actually deploying) is parked by the user.
+Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. List APIs (sort/filter/search) done 2026-11-29, see `docs/LIST-API-PLAN.md`. Deployment prep (course section 29) steps 1–6 are released as `chapter-production-ready` (on `6fb2fe4`, 2026-11-29); step 7 (deploy) done on Railway 2026-12-01: https://backend-concepts-production.up.railway.app (no code changes, no tag).
 
 ## Done
 
+- **Deploy step 7 on Railway (2026-12-01):** live at https://backend-concepts-production.up.railway.app (project "eloquent-friendship", service `backend-concepts`, DB service `MySQL`, volume `/app/uploads`, trial). Settings: Start `yarn start:prod`, Healthcheck `/health`, `TRUST_PROXY=1`, DB vars as `${{MySQL.…}}`. Tables via `railway connect MySQL` + `source db/schema.sql`. Claude Code checked `/health`, `/docs`, 404, gzip, HSTS. The user checked ("all checks passed"): admin user, products + image upload, image survives redeploy, Stripe 4242 checkout → paid, morgan logs with real IP. Socket.IO tested by the user in Postman (both events, bad token refused); a leading space in the URL had made Postman fail with "Unhandled error" before. Docs updated (uncommitted, for review): `docs/DEPLOY-PLAN.md` step 7 ✅, README "Production (Railway)", CHANGELOG, LEARNING.
 - **Deployment prep, steps 1–6 — released `chapter-production-ready` (2026-11-29, annotated tag on `6fb2fe4`, pushed; Release https://github.com/engmagdy87/backend-concepts/releases/tag/chapter-production-ready). Name chosen by the user over `chapter-prod-prep` / `chapter-pre-deploy`; `chapter-deploy` is kept for step 7. Commits `de660f3..6fb2fe4`:** see `docs/DEPLOY-PLAN.md` (course vs market vs repo table). Each step checked with `npx tsc --noEmit -p .` and run by Claude Code on the built app on spare port 3041/3042 (the user's dev server holds 3040):
   1. `8f7bb23` — `PORT` (default 3040); `requireEnv` for `DB_HOST` / `DB_USER` / `DB_NAME` (`DB_PASSWORD` may be empty); TypeORM `entities` listed by class (the `models/*.model.ts` glob found nothing in `dist/`); `decimalToNumber` moved to `utils/number.utils.ts` (circular import with `database.utils`); `yarn build` = `rm -rf dist && tsc`, new `yarn start:prod`; `.env.example` deduplicated. Verified: built app serves products + `/docs`, Order/OrderItem decimal transformers attached, empty `DB_NAME` → `DB_NAME is missing in .env`. No orders in the DB, so no real order total was checked.
   2. `4f14da3` — `helmet@8` globally (replaces `x-powered-by` disable); `/docs` CSP `script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'`; `/images` `Cross-Origin-Resource-Policy: cross-origin`. Verified in Chrome: `/docs` loads, Test Request → 200. Console still shows "Content Security Policy of your site blocks the use of `eval`" — harmless, `'unsafe-eval'` left off on purpose. 404 on `/favicon.ico` existed before.
@@ -43,7 +44,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 - Branch `main`. Last pushed commit before this handoff: `7ede6b3` (records the new chapter in `HANDOFF.md`, `docs/DEPLOY-PLAN.md`, `.cursor/rules/chapter-releases.mdc`). This handoff is committed and pushed on top.
 - **Step 6b (gaps before going public, see `docs/DEPLOY-PLAN.md`), started 2026-11-29:** item 1 (dependency security fixes) committed `4f739f7`. Item 2 (rate limits on `/auth/login` + `/auth/token` + `/auth/signup`, `middlewares/rate-limit.middleware.ts`) committed `76571ed`, Postman cloud synced (cloud had only URL-format differences, no user edits). Item 3 (Node 22 pinned: `engines`, `.nvmrc`, `@types/node` ^22) committed `a5ac6f9`. Item 4 (GitHub Actions CI, `.github/workflows/ci.yml`) committed `fb5d5f6` and pushed; first run passed. Actions bumped to `checkout@v7` / `setup-node@v7` after a Node 20 deprecation warning: committed locally, not pushed yet (waiting for the user's OK). The user's dev server on 3040 was found stopped (no nodemon process) during item 2. Step 6b is then complete; next is step 7 (deploy, parked).
-- **Deploy step 7 parked** by the user ("leave it for now"). Host not chosen.
+- **Uncommitted, waiting for the user's review:** `docs/DEPLOY-PLAN.md`, `README.md`, `CHANGELOG.md`, `docs/LEARNING.md`, `HANDOFF.md` (step 7 done notes).
 
 ## Files
 
@@ -90,7 +91,8 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Blocked / open
 
-- **Deploy step 7:** host chosen 2026-12-01: **Railway trial** (30 days, $5 credit, no card; then ~$5/month or move to Render + TiDB). Step-by-step checklist in `docs/DEPLOY-PLAN.md` → step 7 (uncommitted, for the user's review). The user does the dashboard steps; nothing deployed yet. Tag `chapter-deploy` only if step 7 adds code (e.g. `DB_SSL`); dashboard-only → README + release note, no tag.
+- **Railway trial ends ~2026-12-31** (30 days from 2026-12-01). Before then: Hobby (~$5/month), move to Render + TiDB, or delete the project. Watch the *Usage* tab.
+- **Stripe test key** was pasted in chat on 2026-12-01; rolling it in the Stripe dashboard was suggested (not confirmed done).
 - **Leftovers from the review:**
   - Signup reveals existing emails via 409 (accepted).
   - Unused `ProductIdInput` / `UserIdInput`.
@@ -98,8 +100,8 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Next
 
-1. When the user resumes the deploy: confirm the host choice, then write step 7 details in `docs/DEPLOY-PLAN.md` (for A: `cloudflared tunnel --url http://localhost:3040`, `TRUST_PROXY=1`, `APP_URL` = tunnel URL, `CORS_ORIGIN`; for B: `DB_SSL` setting, run `db/schema.sql` on TiDB, Render settings, health check path `/health`).
-2. After it runs online: README "Production" notes, CHANGELOG/LEARNING; `chapter-deploy` tag + Release only if step 7 added code.
+1. User reviews the uncommitted step 7 docs → commit/push only on their word.
+2. Optional: update `docs/MENTOR-BRIEFING.md` + the mentor artifact (https://claude.ai/artifact/FUUW9S83wpQCNZ5GQ5GqKs) with the live URL; mentor question Q3 (free hosting) is now answered by Railway.
 3. Then the roadmap: **Prisma era** (`chapter-prisma`) with migrations. Done/dropped earlier: M7 tests (dropped), M8 schema file, M11, list APIs, refresh tokens.
 
 Also open, any time: small cleanups (L1, L5, L8, L9, L10, L12). Auth extras (reset) stay in `docs/AUTH-PLAN.md` → Nice later.

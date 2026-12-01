@@ -32,6 +32,17 @@ The server listens on [http://localhost:3040](http://localhost:3040) (or `PORT` 
 | `yarn build` | Delete `dist/` and compile TypeScript into it again |
 | `yarn start:prod` | Run the compiled app (`node dist/app.js`) with `NODE_ENV=production` (no SQL query logs). Run `yarn build` first. Try it locally once before deploying |
 
+### Production (Railway)
+
+Live at **https://backend-concepts-production.up.railway.app** (Railway trial, 2026-12-01). Docs: [/docs](https://backend-concepts-production.up.railway.app/docs), health: [/health](https://backend-concepts-production.up.railway.app/health). Stripe stays in **test mode** (card 4242 4242 4242 4242).
+
+- One Railway project: the app (built from this repo; Railway redeploys on pushes to `main` by default) + a `MySQL` service + a volume at `/app/uploads` (product images survive redeploys).
+- Settings: Build `yarn build`, Start `yarn start:prod`, Healthcheck path `/health`. Variables are set in Railway (`.env` is never uploaded); DB values are references like `${{MySQL.MYSQLHOST}}`, `TRUST_PROXY=1`, `APP_URL` = the Railway URL. Railway sets `PORT`.
+- Tables: `railway connect MySQL`, then `source db/schema.sql` at the `mysql>` prompt. First admin by SQL, as locally.
+- Logs: Railway → service → Deployments → View logs (morgan lines). Socket.IO requests skip Express, so they only show in `railway logs --http`.
+- Socket.IO: connect Postman to the same `https://…` URL; a production token is needed (local tokens are signed with another `JWT_SECRET`).
+- Full checklist and problems met: [`docs/DEPLOY-PLAN.md`](docs/DEPLOY-PLAN.md) → step 7.
+
 ### CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to `main` and every pull request: Node from `.nvmrc`, Yarn 4 via corepack, `yarn install --immutable`, `tsc`, `yarn build`, and `yarn npm audit` (packages the server runs, high/critical only). Results are on the repo's **Actions** tab and as ✅ / ❌ next to each commit.

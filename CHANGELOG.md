@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Deployed on Railway (trial): https://backend-concepts-production.up.railway.app — app + MySQL + uploads volume, Stripe test mode. No code changes needed; see README → Production
 - GitHub Actions CI (`.github/workflows/ci.yml`): on push to `main` and on pull requests, install with `--immutable`, type-check, build, and audit production packages (high/critical)
 
 ### Changed
