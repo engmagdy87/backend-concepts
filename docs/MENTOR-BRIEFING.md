@@ -1,6 +1,6 @@
 # Mentor briefing — what was finished
 
-TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-02: 98 commits, 16 released chapters. A small test frontend started 2026-12-02 in its own repo. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
+TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-02: 102 commits, 16 released chapters. A small test frontend started 2026-12-02 in its own repo. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
 
 Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases
 
@@ -47,7 +47,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | `chapter-production-ready` | Settings checked at startup, production build, Helmet, compression, request logs, `/health`, clean shutdown, `TRUST_PROXY` | Course vs market balanced (see below) |
 | (in `chapter-deploy`) Gaps before going public | Security fixes (`proxy-addr` critical, `body-parser` high, `qs`), rate limits on login + sign-up, Node 22 pinned, GitHub Actions CI | Only failed logins count (10 / IP / 15 min, login + token share one count); no limit on refresh (random 256-bit token); CI builds like the host |
 | `chapter-deploy` | Deploy on Railway: app + MySQL + uploads volume from GitHub; tables via `railway connect MySQL`; all flows tested online | Railway trial over Render + TiDB (real MySQL, uploads kept, no code changes); released with the gaps above |
-| (no tag) Frontend support | Optional `FRONTEND_URL` (Stripe returns to the web app's `/checkout/success`, which calls the existing `GET /checkout/success`); `docs/WORKFLOW.md` shared with the FE repo | No new endpoint; unset = old behaviour; not set on Railway until the frontend is deployed |
+| (no tag) Frontend support | Optional `FRONTEND_URL` (Stripe returns to the web app's `/checkout/success`, which calls the existing `GET /checkout/success`); `docs/WORKFLOW.md` shared with the FE repo (per-repo checks, public `VITE_` env files, a note to the FE on every endpoint change → it regenerates types from `/openapi.json`) | No new endpoint; unset = old behaviour; not set on Railway until the frontend is deployed |
 
 ## Production-ready: course vs what was done
 
