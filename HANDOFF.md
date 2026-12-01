@@ -2,10 +2,12 @@
 
 ## Goal
 
-Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. List APIs (sort/filter/search) done 2026-11-29, see `docs/LIST-API-PLAN.md`. Deployment prep (course section 29) steps 1–6 are released as `chapter-production-ready` (on `6fb2fe4`, 2026-11-29); step 6b (gaps before going public) done 2026-11-30; step 7 (deploy) done on Railway 2026-12-01: https://backend-concepts-production.up.railway.app. 6b + 7 released as `chapter-deploy` (on `68abd83`). Course section 29 is finished. Next era: Prisma.
+Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter-auth-jwt`, `chapter-auth-cart`). The cart is login-only (`f7bf556` on `main`). Input validation (H3) is released as `chapter-validation` (`7476e5e`, 2026-11-22). Files (image upload + cart quote PDF) is released as `chapter-files` (`2b68799`, 2026-11-25). Pagination is released as `chapter-pagination` (2026-11-25). Payments (Stripe test mode, orders) is released as `chapter-payments` (2026-11-26). REST basics (CORS, REST admin paths, id → 400) is released as `chapter-rest` (2026-11-26). WebSockets (Socket.IO: `products:changed`, `order:paid`) is released as `chapter-websockets` (2026-11-28). Course section 22 (async requests) needed no code. Database schema file (M8) done 2026-11-29 (DB now `backend_concepts`). Automated tests (M7) were dropped by the user on 2026-11-29. List APIs (sort/filter/search) done 2026-11-29, see `docs/LIST-API-PLAN.md`. Deployment prep (course section 29) steps 1–6 are released as `chapter-production-ready` (on `6fb2fe4`, 2026-11-29); step 6b (gaps before going public) done 2026-11-30; step 7 (deploy) done on Railway 2026-12-01: https://backend-concepts-production.up.railway.app. 6b + 7 released as `chapter-deploy` (on `68abd83`). Course section 29 is finished. A separate frontend (test FE app, own repo and agent) started 2026-12-02; the backend supports it with `FRONTEND_URL`. Next era: Prisma.
 
 ## Done
 
+- **`FRONTEND_URL` for Stripe (2026-12-02, `89abfee`, requested by the FE agent):** `RETURN_URL = (FRONTEND_URL || APP_URL)` without a trailing slash in `utils/stripe.utils.ts`; `success_url` / `cancel_url` in `services/checkout.service.ts` use it. Set → Stripe returns to the web app's `/checkout/success?session_id=...` / `/checkout/cancel`, and that page calls the existing public `GET /checkout/success?session_id=...`. Unset → same as before (API answers JSON; Postman flow unchanged). No new endpoint, no Postman change. Checked: `tsc`; `RETURN_URL` = `http://localhost:3040` when empty/unset, `http://localhost:3000` style when set (slash trimmed). **Not tested end to end** (needs the FE success page). Docs: `.env.example`, README payments section, `/docs` descriptions, CHANGELOG. Local `.env`: `FRONTEND_URL=http://localhost:3000` added (git-ignored).
+- **`docs/WORKFLOW.md` (2026-12-02, `4494a76`):** commits (review before commit), chapter tags + Releases, docs in the same commit, HANDOFF, style, backend ↔ frontend. Written for the FE agent to follow too; linked from README.
 - **`CODE_REVIEW.md` status board refreshed (2026-12-01, git-ignored, so not in git):** H2, H4, H6, L1, M6, M10, L2 marked ✅ with their commits and releases (fixed by the deployment chapters); "Checks run", open question 4 (`dist/`) and "Suggested order" updated. M4 section now has a status line + a ready plan (SQL with a pre-check, `db/schema.sql`, Product `@Column` decimal + `decimalToNumber`, zod `.max(99999999.99)`, what to test, docs). Rollout on Railway: code first, then SQL (the transformer handles both double and string). **The user said not to change the database:** no SQL run, no code changed.
 - **Release `chapter-deploy` (2026-12-01):** annotated tag on `68abd83`, pushed; Release https://github.com/engmagdy87/backend-concepts/releases/tag/chapter-deploy (step 6b gaps + Railway deploy, live links). `.cursor/rules/chapter-releases.mdc` lists it. Mentor artifact republished up to v8: `chapter-deploy` released, 90 commits / 16 chapters, live URL shown in full under the title and in "The app today".
 - **`docs/RAILWAY-GUIDE.md` (2026-12-01, `e29fbad`):** step-by-step Railway guide (11 steps + problems table), linked from README → Production. Railway's MySQL variable names (`MYSQLHOST`…) checked against docs.railway.com/databases/mysql.
@@ -54,6 +56,8 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 - `README.md` → "Production (Railway)" — live URL, Railway settings, tables, logs, sockets.
 - `docs/MENTOR-BRIEFING.md` — mentor snapshot (same content as the artifact).
 - `.github/workflows/ci.yml` — CI.
+- `utils/stripe.utils.ts` — `APP_URL`, `RETURN_URL` (frontend or API), test-key guard.
+- `docs/WORKFLOW.md` — shared git/release/docs rules (backend + FE repo).
 - `middlewares/rate-limit.middleware.ts` — `loginLimiter`, `signupLimiter`.
 - `app.ts` — middleware order: `trust proxy` → helmet → compression → morgan (skips `/health`) → cors → body parsers → `/images` (CORP cross-origin) → `/health` → routes → `/openapi.json` + `/docs` (own CSP) → 404 → error handler; `start()` holds the shutdown handler.
 - `utils/database.utils.ts` — DataSource with required DB env and explicit entity list.
@@ -99,6 +103,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Blocked / open
 
+- **Frontend contract (agreed with the FE agent 2026-12-02):** FE dev server `http://localhost:3000` (Vite, strictPort), already in `CORS_ORIGIN` locally and on Railway (FE agent saw `Access-Control-Allow-Origin: http://localhost:3000` from production). **Don't set `FRONTEND_URL` on Railway** until the FE is deployed (FE chapter 7); then the FE agent sends the deployed address for both `FRONTEND_URL` and `CORS_ORIGIN`.
 - **Railway trial ends ~2026-12-31** (30 days from 2026-12-01). Before then: Hobby (~$5/month), move to Render + TiDB, or delete the project. Watch the *Usage* tab.
 - **Stripe test key** was pasted in chat on 2026-12-01; rolling it in the Stripe dashboard was suggested (not confirmed done).
 - **Leftovers from the review:**
@@ -108,10 +113,11 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Next
 
-1. M4 (price `DOUBLE` → `DECIMAL(10,2)`): plan is in `CODE_REVIEW.md` → M4. Do it only when the user says (mentor Q1: now or first Prisma migration); the user runs the SQL.
-2. Wait for the mentor's answers (Q1–Q6 in `docs/MENTOR-BRIEFING.md`); they may reorder the next steps (e.g. Stripe webhooks first, now that there's a public URL).
-3. Before ~2026-12-31: user decides Railway Hobby vs move vs delete.
-4. Then the roadmap: **Prisma era** (`chapter-prisma`) with migrations. Done/dropped earlier: M7 tests (dropped), M8 schema file, M11, list APIs, refresh tokens.
+1. When the FE success page exists: test a real 4242 payment end to end through `http://localhost:3000/checkout/success` (restart `yarn start` first so it reads `FRONTEND_URL`).
+2. M4 (price `DOUBLE` → `DECIMAL(10,2)`): plan is in `CODE_REVIEW.md` → M4. Do it only when the user says (mentor Q1: now or first Prisma migration); the user runs the SQL.
+3. Wait for the mentor's answers (Q1–Q6 in `docs/MENTOR-BRIEFING.md`); they may reorder the next steps (e.g. Stripe webhooks first, now that there's a public URL).
+4. Before ~2026-12-31: user decides Railway Hobby vs move vs delete.
+5. Then the roadmap: **Prisma era** (`chapter-prisma`) with migrations. Done/dropped earlier: M7 tests (dropped), M8 schema file, M11, list APIs, refresh tokens.
 
 Also open, any time: small cleanups (L5, L8, L9, L10, L12; L1 done). Auth extras (reset) stay in `docs/AUTH-PLAN.md` → Nice later.
 
