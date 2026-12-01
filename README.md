@@ -2,6 +2,7 @@
 
 Express and TypeScript backend learning project. Products, users, and the cart live in MySQL (admin = full catalog, shop = published only). Each logged-in user has their own cart (`carts`) plus items (`cart_items`). Users sign up and log in for a JWT; `/cart` needs that token, and `/admin` needs an admin token. Admins can upload a product image (saved on local disk, served at `/images/...`), and a logged-in user can download their cart as a PDF quote, pay for it with Stripe (test mode), and see their orders.
 
+- **Frontend:** [backend-concepts-web](https://github.com/engmagdy87/backend-concepts-web) — the React shop that uses this API
 - [Changelog](CHANGELOG.md) — shipped API and product changes
 - [Learning log](docs/LEARNING.md) — backend concepts practiced here
 - [Backend reference](docs/BACKEND-REFERENCE.md) — durable mentor notes (naming, layers, drafts) for later projects
