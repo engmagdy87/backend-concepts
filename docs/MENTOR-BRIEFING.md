@@ -1,6 +1,6 @@
 # Mentor briefing — what was finished
 
-TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-01: 90 commits, 16 released chapters. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
+TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-02: 98 commits, 16 released chapters. A small test frontend started 2026-12-02 in its own repo. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
 
 Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases
 
@@ -12,6 +12,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | Auth | Access JWT (15 min, Bearer) + refresh token (7 days, stored as SHA-256 hash, rotated) |
 | Roles | `customer` (default) / `admin` (first admin by SQL) |
 | Deploy | Railway (30-day trial): app + MySQL + volume for uploads, Stripe test mode. Everything re-tested online, sockets included |
+| Frontend | Test web app (own repo, Vite on `localhost:3000`): allowed by `CORS_ORIGIN`; optional `FRONTEND_URL` sends Stripe back to its checkout pages |
 | Tests | Manual (Postman collection, 44 requests, synced to Postman cloud). GitHub CI on every push: `--immutable` install, `tsc`, build, security audit. No automated tests yet |
 
 ## Eras 1–3 (Aug – Nov)
@@ -46,6 +47,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | `chapter-production-ready` | Settings checked at startup, production build, Helmet, compression, request logs, `/health`, clean shutdown, `TRUST_PROXY` | Course vs market balanced (see below) |
 | (in `chapter-deploy`) Gaps before going public | Security fixes (`proxy-addr` critical, `body-parser` high, `qs`), rate limits on login + sign-up, Node 22 pinned, GitHub Actions CI | Only failed logins count (10 / IP / 15 min, login + token share one count); no limit on refresh (random 256-bit token); CI builds like the host |
 | `chapter-deploy` | Deploy on Railway: app + MySQL + uploads volume from GitHub; tables via `railway connect MySQL`; all flows tested online | Railway trial over Render + TiDB (real MySQL, uploads kept, no code changes); released with the gaps above |
+| (no tag) Frontend support | Optional `FRONTEND_URL` (Stripe returns to the web app's `/checkout/success`, which calls the existing `GET /checkout/success`); `docs/WORKFLOW.md` shared with the FE repo | No new endpoint; unset = old behaviour; not set on Railway until the frontend is deployed |
 
 ## Production-ready: course vs what was done
 
@@ -77,8 +79,8 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 2. **Tests:** automated tests were dropped to keep moving. CI now runs on every push, so tests would be one more step there. Is that a risk worth fixing before Prisma?
 3. **After the Railway trial (~2026-12-31):** pay ~$5/month (Hobby), or move to Render free + TiDB (app sleeps, uploads wiped → R2 first)?
 4. **Payments:** success is confirmed on the redirect (`sessions.retrieve`), no webhooks yet. Now that there's a public URL, add webhooks next?
-5. **Refresh token** in the JSON body (not an HttpOnly cookie), because there's no browser frontend yet. OK for now?
-6. **Next era:** Prisma with migrations is next. Is that the right order, or first rate limiting / webhooks / a frontend?
+5. **Refresh token** in the JSON body (not an HttpOnly cookie). A test frontend now exists, so the token sits in JavaScript-readable storage. OK for a local test app, and switch to an HttpOnly cookie before the frontend goes online?
+6. **Next era:** Prisma with migrations is next. Is that the right order, or first webhooks / Docker / growing the test frontend?
 
 ## Later (parked on purpose)
 
