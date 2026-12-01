@@ -6,6 +6,7 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Done
 
+- **`CODE_REVIEW.md` status board refreshed (2026-12-01, git-ignored, so not in git):** H2, H4, H6, L1, M6, M10, L2 marked ✅ with their commits and releases (fixed by the deployment chapters); "Checks run", open question 4 (`dist/`) and "Suggested order" updated. M4 section now has a status line + a ready plan (SQL with a pre-check, `db/schema.sql`, Product `@Column` decimal + `decimalToNumber`, zod `.max(99999999.99)`, what to test, docs). Rollout on Railway: code first, then SQL (the transformer handles both double and string). **The user said not to change the database:** no SQL run, no code changed.
 - **Release `chapter-deploy` (2026-12-01):** annotated tag on `68abd83`, pushed; Release https://github.com/engmagdy87/backend-concepts/releases/tag/chapter-deploy (step 6b gaps + Railway deploy, live links). `.cursor/rules/chapter-releases.mdc` lists it. Mentor artifact republished up to v8: `chapter-deploy` released, 90 commits / 16 chapters, live URL shown in full under the title and in "The app today".
 - **`docs/RAILWAY-GUIDE.md` (2026-12-01, `e29fbad`):** step-by-step Railway guide (11 steps + problems table), linked from README → Production. Railway's MySQL variable names (`MYSQLHOST`…) checked against docs.railway.com/databases/mysql.
 - **Deploy step 7 on Railway (2026-12-01):** live at https://backend-concepts-production.up.railway.app (project "eloquent-friendship", service `backend-concepts`, DB service `MySQL`, volume `/app/uploads`, trial). Settings: Start `yarn start:prod`, Healthcheck `/health`, `TRUST_PROXY=1`, DB vars as `${{MySQL.…}}`. Tables via `railway connect MySQL` + `source db/schema.sql`. Claude Code checked `/health`, `/docs`, 404, gzip, HSTS. The user checked ("all checks passed"): admin user, products + image upload, image survives redeploy, Stripe 4242 checkout → paid, morgan logs with real IP. Socket.IO tested by the user in Postman (both events, bad token refused); a leading space in the URL had made Postman fail with "Unhandled error" before. Docs committed + pushed in `b61ceae`: `docs/DEPLOY-PLAN.md` step 7 ✅, README "Production (Railway)", CHANGELOG, LEARNING, MENTOR-BRIEFING. Mentor artifact republished (v5, https://claude.ai/artifact/FUUW9S83wpQCNZ5GQ5GqKs): live URL, "Deploy on Railway" entry, Hosting row, Q3 now "after the trial: pay or move?", Q4 webhooks now possible. The user must share it with the mentor from the page's Share menu.
@@ -107,9 +108,10 @@ Auth stages 1–3 are done, tagged, and released (`chapter-auth-users`, `chapter
 
 ## Next
 
-1. Wait for the mentor's answers (Q1–Q6 in `docs/MENTOR-BRIEFING.md`); they may reorder the next steps (e.g. Stripe webhooks first, now that there's a public URL).
-2. Before ~2026-12-31: user decides Railway Hobby vs move vs delete.
-3. Then the roadmap: **Prisma era** (`chapter-prisma`) with migrations. Done/dropped earlier: M7 tests (dropped), M8 schema file, M11, list APIs, refresh tokens.
+1. M4 (price `DOUBLE` → `DECIMAL(10,2)`): plan is in `CODE_REVIEW.md` → M4. Do it only when the user says (mentor Q1: now or first Prisma migration); the user runs the SQL.
+2. Wait for the mentor's answers (Q1–Q6 in `docs/MENTOR-BRIEFING.md`); they may reorder the next steps (e.g. Stripe webhooks first, now that there's a public URL).
+3. Before ~2026-12-31: user decides Railway Hobby vs move vs delete.
+4. Then the roadmap: **Prisma era** (`chapter-prisma`) with migrations. Done/dropped earlier: M7 tests (dropped), M8 schema file, M11, list APIs, refresh tokens.
 
 Also open, any time: small cleanups (L1, L5, L8, L9, L10, L12). Auth extras (reset) stay in `docs/AUTH-PLAN.md` → Nice later.
 
