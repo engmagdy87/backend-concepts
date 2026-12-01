@@ -5,7 +5,7 @@ How work is done in this repo. The frontend repo follows the same rules. Source:
 ## Commits
 
 - **Never commit before the user has reviewed the change.** Finish the work, leave it uncommitted, summarize what changed (files and why), then wait for "commit". Push is a separate OK. "Go" means start the step; it doesn't mean commit.
-- Work one step at a time on `main`, and check each step before moving on: `tsc --noEmit` at least, and actually run the app.
+- Work one step at a time on `main`, and check each step before moving on: run the checks listed in the repo's `CLAUDE.md` (backend: `tsc --noEmit`; frontend: typecheck, lint, format check, build, browser at 360 / 768 / 1280 px), and run the app.
 - Commit messages: one clear line saying what and why, e.g. `Add rate limits to login and sign-up`.
 
 ## Chapter tags and GitHub Releases
@@ -37,9 +37,11 @@ How work is done in this repo. The frontend repo follows the same rules. Source:
 - This is a learning project. Explain in plain language, keep fixes simple, and label advanced topics "later" instead of doing them.
 - Compare the course with how the market does it, and pick a balance that suits a learning app.
 - Never print secrets. `.env` is git-ignored; commit an `.env.example` with no real values.
+- Frontend exception: `VITE_` values are public (built into the browser code), so the frontend commits `.env.development` / `.env.production` with public URLs only. Secrets never go in the frontend.
 
 ## Backend ↔ frontend
 
 - API: `http://localhost:3040` locally, https://backend-concepts-production.up.railway.app live. Docs at `/docs`.
 - Frontend dev server: `http://localhost:3000` (in `CORS_ORIGIN`; local `FRONTEND_URL`).
+- When an endpoint changes (path, body, response, status codes), send the frontend agent a short note; the frontend regenerates its types from `/openapi.json`.
 - Each agent changes only its own repo. A change needed on the other side is written as a short request for that repo's agent.
