@@ -370,7 +370,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
         tags: ["Checkout"],
         summary: "Start checkout",
         description:
-          "Turns the cart into a `pending` order and returns Stripe's payment page. Open `url` in a browser and pay; Stripe then sends the browser to `/checkout/success`.",
+          "Turns the cart into a `pending` order and returns Stripe's payment page. Open `url` in a browser and pay. Stripe then sends the browser to `/checkout/success?session_id=...`: the web app's page if `FRONTEND_URL` is set (that page calls the endpoint below), otherwise this API's.",
         security: loggedIn,
         responses: {
           "201": withData(
@@ -387,7 +387,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
         tags: ["Checkout"],
         summary: "Payment success (opened by Stripe)",
         description:
-          "Public, because Stripe redirects the browser here. The server asks Stripe whether the session is paid, then marks the order paid and empties the cart.",
+          "Public: Stripe redirects the browser here, or the web app's success page calls it with the `session_id` from its own URL. The server asks Stripe whether the session is paid, then marks the order paid and empties the cart.",
         requestParams: {
           query: z.object({ session_id: z.string().meta({ description: "Starts with `cs_`", example: "cs_test_..." }) }),
         },

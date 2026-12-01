@@ -1,5 +1,5 @@
 import { AppDataSource } from "../utils/database.utils";
-import { stripe, APP_URL, CURRENCY } from "../utils/stripe.utils";
+import { stripe, RETURN_URL, CURRENCY } from "../utils/stripe.utils";
 import { emitOrderPaid } from "../utils/socket.utils";
 import Order from "../models/order.model";
 import Cart from "../models/cart.model";
@@ -65,8 +65,9 @@ export const startCheckoutService = async (
         },
       })),
       // Stripe swaps {CHECKOUT_SESSION_ID} for the real id when it redirects.
-      success_url: `${APP_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${APP_URL}/checkout/cancel`,
+      // RETURN_URL = the frontend if FRONTEND_URL is set, else this API.
+      success_url: `${RETURN_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${RETURN_URL}/checkout/cancel`,
       metadata: { orderId: String(order.id) }, // so a Stripe session points back to our order
     });
   } catch (err) {

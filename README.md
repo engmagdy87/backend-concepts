@@ -69,7 +69,11 @@ Demo products: `yarn seed` fills an **empty** `products` table with 48 products 
 
 Uploaded images are saved in `uploads/products/` (created automatically, git-ignored).
 
-Payments need a free Stripe account in **test mode**: put its secret key (`sk_test_...`, Dashboard → Developers → API keys) in `STRIPE_SECRET_KEY`. The server refuses to start without one, or with a live key. `APP_URL` is where this API runs (`http://localhost:3040`); Stripe sends the browser back there.
+Payments need a free Stripe account in **test mode**: put its secret key (`sk_test_...`, Dashboard → Developers → API keys) in `STRIPE_SECRET_KEY`. The server refuses to start without one, or with a live key. `APP_URL` is where this API runs (`http://localhost:3040`).
+
+After paying, Stripe sends the browser back:
+- **No `FRONTEND_URL`** (Postman only): to this API's `GET /checkout/success?session_id=...`, which confirms the payment and answers JSON.
+- **`FRONTEND_URL` set** (a web app exists, e.g. `http://localhost:5173`): to the web app's `/checkout/success?session_id=...` page (or `/checkout/cancel`). That page calls the API's `GET /checkout/success?session_id=...` itself (public, no token needed) and shows the result. The web app's address must also be in `CORS_ORIGIN`.
 
 ## API
 
