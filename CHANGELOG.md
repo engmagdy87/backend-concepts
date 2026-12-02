@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Node pinned to 22: `engines.node` `22.x` in `package.json` (hosts read it) and `.nvmrc`. `@types/node` now `^22` (was `^26`), so TypeScript only allows what Node 22 has
 
 ### Security
-- Audit ignores advisory 1251052 (`tar` 7.x, high) in `.yarnrc.yml`: only `node-gyp` uses `tar`, at install time; the fix needs `tar` 8, which `node-gyp` 13 doesn't accept yet. Remove when it does
+- Audit skips the `tar` package in `.yarnrc.yml` (`npmAuditExcludePackages`; was advisory 1251052 only, then 18 more `tar` 7.x advisories came out): only `node-gyp` uses `tar`, at install time; the fixes need `tar` 8, which `node-gyp` 13 doesn't accept yet. Remove when it does
 - Rate limits per IP (`express-rate-limit`): 10 failed logins per 15 minutes on `/auth/login` + `/auth/token` (one shared count), 10 sign-ups per hour on `/auth/signup`. Over the limit → **429** with `Retry-After`
 - Updated `proxy-addr` 2.0.8 (critical: IP spoofing with some `trust proxy` settings), `body-parser` 2.4.0 (high: DoS with a crafted compressed body) and `qs` 6.17.1 (moderate: DoS). Only a dev-only `minimatch` warning under `nodemon` remains
 
