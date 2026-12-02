@@ -4,6 +4,15 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-12-03 — Lost updates (read-modify-write race)
+
+- "Read the row, add 1 in JavaScript, write it back" breaks when two requests run together: both read 3, both write 4, one add is lost. All requests still answer 201, so nothing looks wrong.
+- Fix 1: let the database do the math in **one statement** (`quantity = quantity + 1`). MySQL applies each one to the current value, one after the other.
+- Fix 2: `INSERT … ON DUPLICATE KEY UPDATE` covers "new row or +1" in one step. It needs the **unique key** `(cartId, productId)`; that key also stops two parallel first adds from making two rows.
+- Fix 3 (when you must read before deciding, like "−1 or delete"): a **transaction with a row lock** (`SELECT … FOR UPDATE`). Other requests on the same row wait until commit.
+- Tested with 10–15 parallel `curl` requests: 10 adds → 10, then 20; 15 removes → 5; 8 more removes → row gone.
+- Later: optimistic locking (a `version` column), isolation levels, deadlock retries.
+
 ## 2026-12-01 — Deploying to a host (Railway)
 
 - The host builds from GitHub and runs the **start command you give it**. The default was `yarn start` (nodemon, for development) → set `yarn start:prod`.

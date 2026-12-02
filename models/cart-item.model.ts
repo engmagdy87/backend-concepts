@@ -37,31 +37,37 @@ class CartItem {
   @JoinColumn({ name: "productId" }) // FK column for this relation (same as the productId @Column)
   product!: Product;
 
+  // One SQL statement, so parallel adds can't lose an update: MySQL does
+  // "quantity + 1" on the current row value. The unique key
+  // (cartId, productId) turns a second "first add" into +1 instead of a new row.
   static async addToCart(cartId: number, productId: number) {
-    const item = await cartItemRepository().findOneBy({ cartId, productId });
-
-    if (item) {
-      await cartItemRepository().update(item.id, {
-        quantity: item.quantity + 1,
-      });
-    } else {
-      await cartItemRepository().save({ cartId, productId, quantity: 1 });
-    }
+    await AppDataSource.query(
+      `INSERT INTO cart_items (cartId, productId, quantity)
+       VALUES (?, ?, 1)
+       ON DUPLICATE KEY UPDATE quantity = quantity + 1`,
+      [cartId, productId],
+    );
   }
 
+  // Read, then -1 or delete, inside one transaction. "FOR UPDATE" locks the
+  // row, so a parallel add/remove on the same item waits until we commit.
   static async removeFromCart(cartId: number, productId: number) {
-    const item = await cartItemRepository().findOneBy({ cartId, productId });
-    if (!item) {
-      return;
-    }
-
-    if (item.quantity === 1) {
-      await cartItemRepository().remove(item);
-    } else {
-      await cartItemRepository().update(item.id, {
-        quantity: item.quantity - 1,
+    await AppDataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(CartItem);
+      const item = await repo.findOne({
+        where: { cartId, productId },
+        lock: { mode: "pessimistic_write" },
       });
-    }
+      if (!item) {
+        return;
+      }
+
+      if (item.quantity === 1) {
+        await repo.delete(item.id);
+      } else {
+        await repo.decrement({ id: item.id }, "quantity", 1);
+      }
+    });
   }
 
   static async clearForCart(cartId: number) {

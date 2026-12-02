@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Deployed on Railway (trial): https://backend-concepts-production.up.railway.app — app + MySQL + uploads volume, Stripe test mode. No code changes needed; see README → Production
 - GitHub Actions CI (`.github/workflows/ci.yml`): on push to `main` and on pull requests, install with `--immutable`, type-check, build, and audit production packages (high/critical)
 
+### Fixed
+- Cart quantity no longer loses updates when several `POST /cart/items` / `DELETE /cart/items` arrive at once (e.g. two tabs). Add is one SQL statement (`INSERT … ON DUPLICATE KEY UPDATE quantity = quantity + 1`); remove locks the row (`SELECT … FOR UPDATE`) in a transaction, then subtracts one or deletes the row. No API change
+
 ### Changed
 - Node pinned to 22: `engines.node` `22.x` in `package.json` (hosts read it) and `.nvmrc`. `@types/node` now `^22` (was `^26`), so TypeScript only allows what Node 22 has
 
