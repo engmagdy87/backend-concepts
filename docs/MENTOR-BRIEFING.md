@@ -1,8 +1,8 @@
 # Mentor briefing — what was finished
 
-TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-03: 107 commits, 16 released chapters. A small test frontend (own repo, started 2026-12-02) is live since 2026-12-03 at https://nimble-shop.backend-concepts-web.workers.dev. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
+TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-03: 107 commits, 16 released chapters. Its shop frontend, Nimble, is live at https://nimble-shop.backend-concepts-web.workers.dev (8 released chapters, own briefing linked below). **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
 
-Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases
+Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases · Frontend briefing: https://claude.ai/artifact/PfJwLfHi9wgPznphsu6Q3V
 
 | | |
 | --- | --- |
@@ -12,7 +12,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | Auth | Access JWT (15 min, Bearer) + refresh token (7 days, stored as SHA-256 hash, rotated) |
 | Roles | `customer` (default) / `admin` (first admin by SQL) |
 | Deploy | Railway (30-day trial): app + MySQL + volume for uploads, Stripe test mode. Everything re-tested online, sockets included |
-| Frontend | Test web app (own repo, Vite), live on Cloudflare at https://nimble-shop.backend-concepts-web.workers.dev. Production `CORS_ORIGIN` allows it (and `localhost:3000` for dev); `FRONTEND_URL` on Railway sends Stripe back to its checkout pages |
+| Frontend | Nimble (React + Vite + TypeScript, own repo), live on Cloudflare at https://nimble-shop.backend-concepts-web.workers.dev; deploys from CI after its checks pass. Railway's `CORS_ORIGIN` and `FRONTEND_URL` point to it (`CORS_ORIGIN` also keeps `localhost:3000` for dev) |
 | Tests | Manual (Postman collection, 44 requests, synced to Postman cloud). GitHub CI on every push: `--immutable` install, `tsc`, build, security audit (skips `tar`, only used by `node-gyp` at install time, until `node-gyp` accepts `tar` 8). No automated tests yet |
 
 ## Eras 1–3 (Aug – Nov)
@@ -87,7 +87,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 
 ## Later (parked on purpose)
 
-Docker, JSON logs (pino) + request id, Sentry, auto-deploy (CD), login limits per account + shared Redis store, Stripe webhooks, R2 for uploads, HttpOnly refresh cookie, full-text search.
+Docker, JSON logs (pino) + request id, Sentry, CI-gated deploy for the backend (the frontend has it), login limits per account + shared Redis store, Stripe webhooks, R2 for uploads, HttpOnly refresh cookie, full-text search.
 
 ---
 
