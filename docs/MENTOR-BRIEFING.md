@@ -1,6 +1,6 @@
 # Mentor briefing — what was finished
 
-TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-02: 102 commits, 16 released chapters. A small test frontend started 2026-12-02 in its own repo. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
+TypeScript Express learning API: a small shop. Persistence path: JSON → mysql2 → **TypeORM on MySQL**. Covers everything from the first commit (2026-08-21) to 2026-12-03: 107 commits, 16 released chapters. A small test frontend (own repo, started 2026-12-02) is live since 2026-12-03 at https://nimble-shop.backend-concepts-web.workers.dev. **Live:** https://backend-concepts-production.up.railway.app (`/docs`, `/health`).
 
 Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github.com/engmagdy87/backend-concepts/releases
 
@@ -12,8 +12,8 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | Auth | Access JWT (15 min, Bearer) + refresh token (7 days, stored as SHA-256 hash, rotated) |
 | Roles | `customer` (default) / `admin` (first admin by SQL) |
 | Deploy | Railway (30-day trial): app + MySQL + volume for uploads, Stripe test mode. Everything re-tested online, sockets included |
-| Frontend | Test web app (own repo, Vite on `localhost:3000`): allowed by `CORS_ORIGIN`; optional `FRONTEND_URL` sends Stripe back to its checkout pages |
-| Tests | Manual (Postman collection, 44 requests, synced to Postman cloud). GitHub CI on every push: `--immutable` install, `tsc`, build, security audit. No automated tests yet |
+| Frontend | Test web app (own repo, Vite), live on Cloudflare at https://nimble-shop.backend-concepts-web.workers.dev. Production `CORS_ORIGIN` allows it (and `localhost:3000` for dev); `FRONTEND_URL` on Railway sends Stripe back to its checkout pages |
+| Tests | Manual (Postman collection, 44 requests, synced to Postman cloud). GitHub CI on every push: `--immutable` install, `tsc`, build, security audit (skips `tar`, only used by `node-gyp` at install time, until `node-gyp` accepts `tar` 8). No automated tests yet |
 
 ## Eras 1–3 (Aug – Nov)
 
@@ -47,7 +47,9 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 | `chapter-production-ready` | Settings checked at startup, production build, Helmet, compression, request logs, `/health`, clean shutdown, `TRUST_PROXY` | Course vs market balanced (see below) |
 | (in `chapter-deploy`) Gaps before going public | Security fixes (`proxy-addr` critical, `body-parser` high, `qs`), rate limits on login + sign-up, Node 22 pinned, GitHub Actions CI | Only failed logins count (10 / IP / 15 min, login + token share one count); no limit on refresh (random 256-bit token); CI builds like the host |
 | `chapter-deploy` | Deploy on Railway: app + MySQL + uploads volume from GitHub; tables via `railway connect MySQL`; all flows tested online | Railway trial over Render + TiDB (real MySQL, uploads kept, no code changes); released with the gaps above |
-| (no tag) Frontend support | Optional `FRONTEND_URL` (Stripe returns to the web app's `/checkout/success`, which calls the existing `GET /checkout/success`); `docs/WORKFLOW.md` shared with the FE repo (per-repo checks, public `VITE_` env files, a note to the FE on every endpoint change → it regenerates types from `/openapi.json`) | No new endpoint; unset = old behaviour; not set on Railway until the frontend is deployed |
+| (no tag) Frontend support | Optional `FRONTEND_URL` (Stripe returns to the web app's `/checkout/success`, which calls the existing `GET /checkout/success`); `docs/WORKFLOW.md` shared with the FE repo (per-repo checks, public `VITE_` env files, a note to the FE on every endpoint change → it regenerates types from `/openapi.json`) | No new endpoint; unset = old behaviour; kept off Railway until the frontend was deployed (set 2026-12-03) |
+| (no tag) Cart race fix | Reported by the FE agent: 3 parallel adds raised the quantity by 2. Add is now one `INSERT … ON DUPLICATE KEY UPDATE quantity = quantity + 1`; remove locks the row (`SELECT … FOR UPDATE`) in a transaction, then −1 or delete | Let the database do the math; tested with 10–15 parallel requests (10 → 10, 20 → 20, 15 removes → 5) |
+| (no tag) Frontend live | FE on Cloudflare; production `CORS_ORIGIN` + `FRONTEND_URL` set to its address. Checked: API and Socket.IO allow it, other sites still refused | No code change. Stripe return to the live site not yet tested with a real payment |
 
 ## Production-ready: course vs what was done
 
@@ -68,6 +70,7 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 
 - Stream big answers (PDF) instead of building them in memory.
 - Money: amounts in cents for Stripe; DECIMAL for order totals; copy title/price into order lines.
+- Lost updates: "read, +1 in code, write" breaks under parallel requests; do the math in SQL or lock the row.
 - "Only one request wins": `UPDATE … WHERE status = 'pending'` / `revokedAt IS NULL`, then check affected rows.
 - Allowlists for anything the client picks (sort columns, CORS origins).
 - Short access tokens + server-side refresh tokens are how JWT logout works.
@@ -79,12 +82,12 @@ Repo: https://github.com/engmagdy87/backend-concepts · Releases: https://github
 2. **Tests:** automated tests were dropped to keep moving. CI now runs on every push, so tests would be one more step there. Is that a risk worth fixing before Prisma?
 3. **After the Railway trial (~2026-12-31):** pay ~$5/month (Hobby), or move to Render free + TiDB (app sleeps, uploads wiped → R2 first)?
 4. **Payments:** success is confirmed on the redirect (`sessions.retrieve`), no webhooks yet. Now that there's a public URL, add webhooks next?
-5. **Refresh token** in the JSON body (not an HttpOnly cookie). A test frontend now exists, so the token sits in JavaScript-readable storage. OK for a local test app, and switch to an HttpOnly cookie before the frontend goes online?
+5. **Refresh token** in the JSON body (not an HttpOnly cookie). My plan was to switch to an HttpOnly cookie before the frontend went online, but it went online first (2026-12-03): the live site keeps the refresh token in JavaScript-readable storage. How urgent is the switch?
 6. **Next era:** Prisma with migrations is next. Is that the right order, or first webhooks / Docker / growing the test frontend?
 
 ## Later (parked on purpose)
 
-Docker, JSON logs (pino) + request id, Sentry, auto-deploy (CD), login limits per account + shared Redis store, Stripe webhooks, R2 for uploads, cart lost-update fix (H5), HttpOnly refresh cookie, full-text search.
+Docker, JSON logs (pino) + request id, Sentry, auto-deploy (CD), login limits per account + shared Redis store, Stripe webhooks, R2 for uploads, HttpOnly refresh cookie, full-text search.
 
 ---
 
