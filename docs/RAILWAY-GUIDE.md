@@ -79,7 +79,7 @@ Without it, every deploy throws away the uploaded product images.
 The database stays private. Use a temporary tunnel instead of public access:
 
 ```bash
-cd ~/Learning/backend-concepts
+cd ~/Learning/backend-concepts/server
 railway link            # pick the project, then the MySQL service
 railway connect MySQL   # opens a mysql> prompt
 ```
