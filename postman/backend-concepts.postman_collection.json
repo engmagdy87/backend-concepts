@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "d8a8ccff-2ddb-4ad1-950a-5278c57b5cc8",
     "name": "backend-concepts",
-    "description": "Express learning API: admin products + users, shop (published), cart (logged-in users only), and auth (signup/login).\n\nRun server: yarn start → [http://localhost:3040](http://localhost:3040)\n\nBody: raw JSON. Use the Local env or the collection variable `baseUrl`.\n\nAuth: login returns a JWT (`data.accessToken`, 15 minutes); the Login request saves it to the `token` variable, and `data.refreshToken` (7 days) to `refreshToken`. When `token` expires (401), run **Auth → Refresh tokens** to get a new pair; **Log out** / **Log out all devices** revoke refresh tokens. `GET /auth/me` requires `Authorization: Bearer {{token}}`. `/admin` (the Admin and User folders) requires an **admin** token: those folders use Bearer `{{token}}`. 401 without/with a bad token, 403 `\"Admins only\"` for a customer token. The first admin is created by SQL.\n\nCart: logged-in users only. The Cart folder uses Bearer `{{token}}` (run Login first); no token or a bad one → 401. A customer token is enough. Each user has one cart (`carts.userId`) plus `cart_items`. GET/POST/DELETE `/cart` return items with `cartId`, `productId`, `quantity`, and a nested `product`. Add/remove body is `{ productId }` (published products only).\n\nValidation: every request body is checked by a zod schema before the controller. A bad body → 400 `{ message: \"Invalid body\", errors: { field: [...] } }` listing every bad field; unknown fields are dropped. Rules that need the database stay in the services (404 / 409). The \"→ 400\" requests show examples.\n\nUser responses never include `password`.",
+    "description": "Express learning API: admin products + users + orders, shop (published), cart (logged-in users only), and auth (signup/login).\n\nRun server: yarn start → [http://localhost:3040](http://localhost:3040)\n\nBody: raw JSON. Use the Local env or the collection variable `baseUrl`.\n\nAuth: login returns a JWT (`data.accessToken`, 15 minutes); the Login request saves it to the `token` variable, and `data.refreshToken` (7 days) to `refreshToken`. When `token` expires (401), run **Auth → Refresh tokens** to get a new pair; **Log out** / **Log out all devices** revoke refresh tokens. `GET /auth/me` requires `Authorization: Bearer {{token}}`. `/admin` (the Admin and User folders) requires an **admin** token: those folders use Bearer `{{token}}`. 401 without/with a bad token, 403 `\"Admins only\"` for a customer token. The first admin is created by SQL.\n\nCart: logged-in users only. The Cart folder uses Bearer `{{token}}` (run Login first); no token or a bad one → 401. A customer token is enough. Each user has one cart (`carts.userId`) plus `cart_items`. GET/POST/DELETE `/cart` return items with `cartId`, `productId`, `quantity`, and a nested `product`. Add/remove body is `{ productId }` (published products only).\n\nValidation: every request body is checked by a zod schema before the controller. A bad body → 400 `{ message: \"Invalid body\", errors: { field: [...] } }` listing every bad field; unknown fields are dropped. Rules that need the database stay in the services (404 / 409). The \"→ 400\" requests show examples.\n\nUser responses never include `password`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -360,6 +360,92 @@
             "header": [],
             "description": "400 if the id is not a positive integer. 404 if the product does not exist. Also deletes the product's uploaded image file (if it has one).",
             "url": "{{baseUrl}}/admin/products/{{productId}}"
+          }
+        },
+        {
+          "id": "82788ee6-0f97-4663-b61d-4d0827fecbc8",
+          "name": "List all orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/orders?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page, 1–50 (default 10)"
+                }
+              ]
+            },
+            "description": "`GET /admin/orders`: every user's orders, newest first, with `items` and the buyer `user: { id, firstName, lastName, email }` (null if the user was deleted). Paged: `{ data, meta }` like the product lists. Optional `status` = `pending` | `paid`. 401 without a token, 403 for a customer."
+          }
+        },
+        {
+          "id": "c6021e50-7a9c-4eee-80d5-293f486734e2",
+          "name": "List all orders (paid only)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/orders?page=1&limit=10&status=paid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, ≥ 1 (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page, 1–50 (default 10)"
+                },
+                {
+                  "key": "status",
+                  "value": "paid",
+                  "description": "pending | paid (leave out for all)"
+                }
+              ]
+            },
+            "description": "Only paid orders. Any other `status` → 400."
+          }
+        },
+        {
+          "id": "669e2a17-016a-4940-a241-5f45bcee69bf",
+          "name": "Dashboard stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "stats"
+              ]
+            },
+            "description": "`GET /admin/stats`: `{ data: { orders, paidOrders, revenue } }`: all orders, paid orders, and the sum of the paid totals. Over every order."
           }
         }
       ]

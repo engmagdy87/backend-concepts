@@ -4,6 +4,14 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-12-04 — Paging a list that joins a one-to-many
+
+- `GET /admin/orders` first loaded orders **and** their items in one paged query. A join gives one row per item, so an order with 3 items is 3 rows: an order showed up on two pages and `lastPage` changed from page to page.
+- Fix: **two steps**. 1) Page the orders table alone (`select id … ORDER BY id DESC LIMIT … OFFSET …` + count). 2) Load just those ids with their items and buyer (`WHERE id IN (…)`).
+- Test paging with rows that have several children; a list where every order has 1 item hides the bug.
+- Dashboard numbers come from **one SQL query** with `COUNT(*)` and `SUM(CASE WHEN status = 'paid' THEN total ELSE 0 END)`, instead of loading every order into JavaScript. MySQL returns the sums as text, so convert them with `Number()`.
+- `@ManyToOne("User")` (by name) instead of `() => User`: importing the User model into the Order model made a circular import, and the app didn't start.
+
 ## 2026-12-03 — Lost updates (read-modify-write race)
 
 - "Read the row, add 1 in JavaScript, write it back" breaks when two requests run together: both read 3, both write 4, one add is lost. All requests still answer 201, so nothing looks wrong.

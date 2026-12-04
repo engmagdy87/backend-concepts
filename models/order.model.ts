@@ -4,8 +4,11 @@ import {
   Column,
   CreateDateColumn,
   OneToMany,
+  ManyToOne,
+  JoinColumn,
 } from "typeorm";
 import OrderItem from "./order-item.model";
+import type User from "./user.model";
 import { decimalToNumber } from "../utils/number.utils";
 
 export const ORDER_STATUSES = ["pending", "paid"] as const;
@@ -47,6 +50,16 @@ class Order {
    */
   @OneToMany(() => OrderItem, (item) => item.order, { cascade: ["insert"] })
   items!: OrderItem[];
+
+  /**
+   * The buyer. Only loaded when asked for (`relations: { user: true }`),
+   * e.g. by the admin order list. Uses the `userId` column above.
+   */
+  // "User" by name, not `() => User`: importing user.model here would load
+  // database.utils → every model → this file again (a circular import).
+  @ManyToOne("User")
+  @JoinColumn({ name: "userId" })
+  user!: User | null;
 }
 
 export default Order;

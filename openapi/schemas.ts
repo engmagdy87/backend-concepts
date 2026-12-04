@@ -60,7 +60,7 @@ export const pageMetaSchema = z
   })
   .meta({
     id: "PageMeta",
-    description: "Counts only the products that match the filters and search.",
+    description: "Counts only the items that match the filters and search.",
     example: {
       totalItems: 40,
       currentPage: 2,
@@ -114,3 +114,26 @@ export const orderResponseSchema = z
     items: z.array(orderItemResponseSchema),
   })
   .meta({ id: "Order" });
+
+export const orderBuyerSchema = z
+  .object({
+    id: z.number().int(),
+    firstName: z.string(),
+    lastName: z.string(),
+    email: z.string(),
+  })
+  .meta({ id: "OrderBuyer" });
+
+export const adminOrderResponseSchema = orderResponseSchema
+  .extend({
+    user: orderBuyerSchema.nullable().meta({ description: "The buyer; null if the user was deleted" }),
+  })
+  .meta({ id: "AdminOrder", description: "An order as in `GET /orders`, plus the buyer." });
+
+export const orderStatsSchema = z
+  .object({
+    orders: z.number().int().meta({ description: "All orders (pending and paid)" }),
+    paidOrders: z.number().int().meta({ description: "Paid orders" }),
+    revenue: z.number().meta({ description: "Sum of the paid orders' totals" }),
+  })
+  .meta({ id: "OrderStats", example: { orders: 12, paidOrders: 9, revenue: 1234.5 } });

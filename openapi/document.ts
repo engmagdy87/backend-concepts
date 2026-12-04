@@ -10,6 +10,7 @@ import {
   refreshTokenSchema,
 } from "../schemas/user.schema";
 import { cartItemSchema } from "../schemas/cart.schema";
+import { orderListSchema } from "../schemas/order-list.schema";
 import {
   messageSchema,
   validationErrorSchema,
@@ -18,6 +19,8 @@ import {
   userResponseSchema,
   cartItemResponseSchema,
   orderResponseSchema,
+  adminOrderResponseSchema,
+  orderStatsSchema,
 } from "./schemas";
 
 /**
@@ -128,6 +131,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
     { name: "Orders", description: "Your orders. Login needed." },
     { name: "Admin: products", description: "All products, drafts included. Admin token needed." },
     { name: "Admin: users", description: "Manage users. Admin token needed." },
+    { name: "Admin: orders", description: "Every user's orders and the dashboard numbers. Admin token needed." },
     { name: "System", description: "For hosts and monitors. No login." },
   ],
   components: {
@@ -573,6 +577,40 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
           "401": unauthorized,
           "403": forbidden,
           "404": message("User not found"),
+        },
+      },
+    },
+
+    // ---------------- Admin: orders ----------------
+    "/admin/orders": {
+      get: {
+        tags: ["Admin: orders"],
+        summary: "List every user's orders",
+        description:
+          "Newest first, with their items and the buyer. Paged like the product lists: `page` (≥ 1, default 1), `limit` (1–50, default 10). `status` = `pending` | `paid` (leave out for all). `meta.totalItems` counts only the matching orders.",
+        security: loggedIn,
+        requestParams: { query: orderListSchema },
+        responses: {
+          "200": json(
+            "One page of orders",
+            z.object({ data: z.array(adminOrderResponseSchema), meta: pageMetaSchema }),
+          ),
+          "400": invalidQuery,
+          "401": unauthorized,
+          "403": forbidden,
+        },
+      },
+    },
+    "/admin/stats": {
+      get: {
+        tags: ["Admin: orders"],
+        summary: "Dashboard numbers",
+        description: "Number of orders, number paid, and money taken (sum of paid totals). Always over every order.",
+        security: loggedIn,
+        responses: {
+          "200": dataOnly("The numbers", orderStatsSchema),
+          "401": unauthorized,
+          "403": forbidden,
         },
       },
     },

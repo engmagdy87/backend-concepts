@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `GET /admin/orders?page=&limit=&status=` (admin): every user's orders, newest first, with their items and the buyer (`user: { id, firstName, lastName, email }`). Paged like the product lists (`{ data, meta }`); `status` = `pending` | `paid` (optional). Bad query → **400**
+- `GET /admin/stats` (admin): `{ orders, paidOrders, revenue }` for the dashboard (revenue = sum of paid totals)
 - Optional `FRONTEND_URL`: when set, Stripe returns the browser to the web app's `/checkout/success` / `/checkout/cancel` pages instead of the API (the page then calls `GET /checkout/success?session_id=...`). Unset → same as before
 - Deployed on Railway (trial): https://backend-concepts-production.up.railway.app — app + MySQL + uploads volume, Stripe test mode. No code changes needed; see README → Production
 - GitHub Actions CI (`.github/workflows/ci.yml`): on push to `main` and on pull requests, install with `--immutable`, type-check, build, and audit production packages (high/critical)

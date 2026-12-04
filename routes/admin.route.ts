@@ -15,6 +15,7 @@ import {
   fetchUsers,
   fetchUserById,
 } from "../controllers/users.controller";
+import { getAllOrders, getStats } from "../controllers/orders.controller";
 import {
   validateBody,
   validateIdParam,
@@ -49,5 +50,9 @@ router.put("/users/:id", validateIdParam, validateBody(userSchema), updateUser);
 router.delete("/users/:id", validateIdParam, deleteUser);
 router.get("/users", fetchUsers);
 router.get("/users/:id", validateIdParam, fetchUserById);
+
+// Every user's orders (?page=&limit=&status=) and the dashboard numbers.
+router.get("/orders", getAllOrders);
+router.get("/stats", getStats);
 
 export default router;
