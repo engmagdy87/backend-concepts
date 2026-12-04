@@ -15,7 +15,8 @@ const toCents = (price: number) => Math.round(price * 100);
 
 export type StartCheckoutResult =
   | { ok: true; orderId: number; url: string }
-  | { ok: false; reason: "empty_cart" };
+  | { ok: false; reason: "empty_cart" }
+  | { ok: false; reason: "unavailable" };
 
 /**
  * Turns the user's cart into a `pending` order and asks Stripe for a payment page.
@@ -27,6 +28,14 @@ export const startCheckoutService = async (
   const cartItems = await getCartService(userId);
   if (cartItems.length === 0) {
     return { ok: false, reason: "empty_cart" };
+  }
+
+  // A product can be hidden (isPublished → false) after it went into the cart.
+  // Adding it again is already refused; here we refuse to sell it, before any
+  // order or Stripe page exists. The lines stay in the cart, so the customer
+  // sees them and can remove them.
+  if (cartItems.some((item) => !item.product.isPublished)) {
+    return { ok: false, reason: "unavailable" };
   }
 
   // Add up in cents, so 0.1 + 0.2 doesn't become 0.30000000000000004.

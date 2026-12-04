@@ -873,7 +873,7 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/checkout",
-            "description": "No body: the server reads your cart and our prices. 201 `{ data: { orderId, url } }`: open `url` in the browser to pay. 400 \"Cart is empty\". 401 without a token."
+            "description": "No body: the server reads your cart and our prices. 201 `{ data: { orderId, url } }`: open `url` in the browser to pay. 400 \"Cart is empty\". 409 \"Some items are no longer available. Remove them from your cart to continue.\" when a product in the cart was hidden after it was added (no order, no Stripe page). 401 without a token."
           }
         },
         {

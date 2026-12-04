@@ -8,6 +8,12 @@ import {
 export const startCheckout = async (req: Request, res: Response) => {
   const result = await startCheckoutService(req.user!.userId);
 
+  if (!result.ok && result.reason === "unavailable") {
+    // 409 Conflict: the request is fine, but the cart's state doesn't allow it yet.
+    return res.status(409).json({
+      message: "Some items are no longer available. Remove them from your cart to continue.",
+    });
+  }
   if (!result.ok) {
     return res.status(400).json({ message: "Cart is empty" });
   }

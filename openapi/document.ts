@@ -311,7 +311,10 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
         summary: "Get my cart",
         security: loggedIn,
         responses: {
-          "200": dataOnly("Cart items (empty list if none)", z.array(cartItemResponseSchema)),
+          "200": dataOnly(
+            "Cart items (empty list if none). Lines whose product was hidden later stay, with `product.isPublished: false`; checkout is refused (409) until they are removed.",
+            z.array(cartItemResponseSchema),
+          ),
           "401": unauthorized,
         },
       },
@@ -329,7 +332,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
       post: {
         tags: ["Cart"],
         summary: "Add one unit",
-        description: "Adds 1 of this product. Send it again to add more.",
+        description: "Adds 1 of this product. Send it again to add more. Refused (404) for a hidden product, also when it's already in the cart.",
         security: loggedIn,
         requestBody: { content: { "application/json": { schema: cartItemSchema } } },
         responses: {
@@ -383,6 +386,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
           ),
           "400": message("Cart is empty"),
           "401": unauthorized,
+          "409": message("Some items are no longer available. Remove them from your cart to continue. (A product in the cart was hidden after it was added; no order or Stripe page is made.)"),
         },
       },
     },

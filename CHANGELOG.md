@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - GitHub Actions CI (`.github/workflows/ci.yml`): on push to `main` and on pull requests, install with `--immutable`, type-check, build, and audit production packages (high/critical)
 
 ### Fixed
+- `POST /checkout` no longer sells products that were hidden (`isPublished: false`) after they went into the cart: **409** "Some items are no longer available. Remove them from your cart to continue.", with no order and no Stripe page. `GET /cart` still shows those lines (`product.isPublished: false`); removing them works as before, adding more is refused (404, as for new adds)
 - Cart quantity no longer loses updates when several `POST /cart/items` / `DELETE /cart/items` arrive at once (e.g. two tabs). Add is one SQL statement (`INSERT … ON DUPLICATE KEY UPDATE quantity = quantity + 1`); remove locks the row (`SELECT … FOR UPDATE`) in a transaction, then subtracts one or deletes the row. No API change
 
 ### Changed

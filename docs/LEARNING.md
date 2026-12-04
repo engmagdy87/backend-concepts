@@ -4,6 +4,13 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-12-04 — Check the rule again at the moment that counts
+
+- "Only published products can be bought" was checked when adding to the cart. But data changes later: an admin can hide a product that's already in someone's cart, and checkout still sold it.
+- A rule checked at one step isn't automatically true at the next. Check it again where it matters most: right before money is taken (checkout), before anything is saved or sent to Stripe.
+- **409 Conflict** (not 400): the request itself is fine, but the current state (the cart) doesn't allow it. The customer fixes the state (removes the line), then the same request works.
+- Later: a product hidden in the few seconds between this check and payment still goes through (accepted, very rare).
+
 ## 2026-12-04 — Paging a list that joins a one-to-many
 
 - `GET /admin/orders` first loaded orders **and** their items in one paged query. A join gives one row per item, so an order with 3 items is 3 rows: an order showed up on two pages and `lastPage` changed from page to page.
