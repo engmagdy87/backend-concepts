@@ -119,7 +119,7 @@ Check: `SHOW CREATE TABLE orders;` → `userId int unsigned DEFAULT NULL` and `O
 
 - [x] Code: `Order.userId` nullable; payment success skips cart + `order:paid` when the buyer is gone; `db/schema.sql`; docs
 - [x] SQL run on the local database (user, 2026-12-04); tested: delete user → orders kept with `userId: null`, `/admin/orders` `user: null`, stats unchanged, cart + tokens gone
-- [ ] SQL run on Railway (`railway connect MySQL`), after the code is deployed
+- [x] SQL run on Railway (`railway connect MySQL`, by Claude Code at the user's request, 2026-12-04, after `fd34cd8` was deployed): FK now `SET NULL`, `userId` nullable, existing orders untouched
 
 ---
 
