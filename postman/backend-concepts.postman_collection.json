@@ -1034,7 +1034,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "description": "400 if the id is not a positive integer. 404 if the user does not exist.",
+            "description": "Also deletes their cart and refresh tokens. Their orders stay (sales history) with `userId: null`. 400 if the id is not a positive integer. 404 if the user does not exist.",
             "url": "{{baseUrl}}/admin/users/{{userId}}"
           }
         }

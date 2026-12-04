@@ -101,6 +101,26 @@ Steps 3–4 tested 2026-11-26: curl (401, empty cart 400, success 400/404/402, c
 - [x] README, CHANGELOG, LEARNING (2026-11-26)
 - [x] Release `chapter-payments`
 
+### 7. Keep orders when a user is deleted (2026-12-04, manual SQL, the user runs it)
+
+Before: `fk_orders_user … ON DELETE CASCADE`, so deleting a user deleted their orders, and their paid orders left `GET /admin/stats` revenue. Now the order stays and `userId` becomes `NULL` (the admin list shows `user: null`). Cart and refresh tokens are still deleted with the user.
+
+Two statements: MySQL can't drop and re-add a foreign key with the same name in one `ALTER`.
+
+```sql
+ALTER TABLE orders DROP FOREIGN KEY fk_orders_user;
+
+ALTER TABLE orders
+  MODIFY userId int unsigned NULL DEFAULT NULL,
+  ADD CONSTRAINT fk_orders_user FOREIGN KEY (userId) REFERENCES users (id) ON DELETE SET NULL;
+```
+
+Check: `SHOW CREATE TABLE orders;` → `userId int unsigned DEFAULT NULL` and `ON DELETE SET NULL`.
+
+- [x] Code: `Order.userId` nullable; payment success skips cart + `order:paid` when the buyer is gone; `db/schema.sql`; docs
+- [x] SQL run on the local database (user, 2026-12-04); tested: delete user → orders kept with `userId: null`, `/admin/orders` `user: null`, stats unchanged, cart + tokens gone
+- [ ] SQL run on Railway (`railway connect MySQL`), after the code is deployed
+
 ---
 
 ## Later
@@ -108,6 +128,5 @@ Steps 3–4 tested 2026-11-26: curl (401, empty cart 400, success 400/404/402, c
 - **Webhooks** (`checkout.session.completed`): Stripe calls our server directly, so the order is marked paid even if the user closes the tab before the success page loads. Needs the raw request body for the signature check and a public URL (Stripe CLI `stripe listen` for local testing). This is the production way.
 - Stock checks, cancelling old `pending` orders, refunds, tax, shipping address.
 - Success empties the **whole** cart, like the course. If the user added items while on Stripe's page, those go too; removing only the ordered quantities is a later fix.
-- Products unpublished after they were put in the cart can still be checked out.
 - Invoice PDF for a paid order (reuse `services/pdf.service.ts`).
 - Live keys only when the app is really deployed.

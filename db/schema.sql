@@ -61,7 +61,7 @@ CREATE TABLE `cart_items` (
 
 CREATE TABLE `orders` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `userId` int unsigned NOT NULL,
+  `userId` int unsigned DEFAULT NULL,
   `status` enum('pending','paid') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
   `total` decimal(10,2) NOT NULL,
   `stripeSessionId` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -69,7 +69,7 @@ CREATE TABLE `orders` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_orders_stripe_session` (`stripeSessionId`),
   KEY `fk_orders_user` (`userId`),
-  CONSTRAINT `fk_orders_user` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_orders_user` FOREIGN KEY (`userId`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Title and price are copied at checkout, so an order keeps them even if

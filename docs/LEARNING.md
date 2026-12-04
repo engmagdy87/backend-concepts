@@ -4,6 +4,14 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-12-04 — What happens to the children when the parent is deleted
+
+- A foreign key's `ON DELETE` rule decides it, in the database: `CASCADE` deletes the child rows too, `SET NULL` keeps them and clears the link, `RESTRICT` refuses to delete the parent.
+- Pick per table by asking "does this row still mean something without its parent?" A cart without its user: no → `CASCADE`. An order without its user: yes, it's sales history (money really came in) → `SET NULL`.
+- `SET NULL` needs the column to allow `NULL`, and the code must expect it (`number | null`): the payment success skips the cart and the socket message when the buyer is gone.
+- TypeORM trap: `findOneBy({ userId: null })` doesn't search for NULL, it drops the condition and matches any row. Check for `null` first (or use `IsNull()`).
+- Later: privacy rules (erase vs keep for accounting), "soft delete" (a `deletedAt` column instead of really deleting).
+
 ## 2026-12-04 — Check the rule again at the moment that counts
 
 - "Only published products can be bought" was checked when adding to the cart. But data changes later: an admin can hide a product that's already in someone's cart, and checkout still sold it.

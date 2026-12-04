@@ -126,6 +126,7 @@ export const orderBuyerSchema = z
 
 export const adminOrderResponseSchema = orderResponseSchema
   .extend({
+    userId: z.number().int().nullable().meta({ description: "null if the user was deleted (the order stays)" }),
     user: orderBuyerSchema.nullable().meta({ description: "The buyer; null if the user was deleted" }),
   })
   .meta({ id: "AdminOrder", description: "An order as in `GET /orders`, plus the buyer." });

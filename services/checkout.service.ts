@@ -136,9 +136,14 @@ export const confirmPaymentService = async (
       return false;
     }
 
-    const cart = await db.findOneBy(Cart, { userId: order.userId });
-    if (cart) {
-      await db.delete(CartItem, { cartId: cart.id });
+    // The buyer may have been deleted while paying (userId null): then there
+    // is no cart to empty. Never search with `userId: null`; TypeORM would
+    // drop that condition and match any cart.
+    if (order.userId !== null) {
+      const cart = await db.findOneBy(Cart, { userId: order.userId });
+      if (cart) {
+        await db.delete(CartItem, { cartId: cart.id });
+      }
     }
     return true;
   });
@@ -146,7 +151,7 @@ export const confirmPaymentService = async (
   // After the transaction is saved (never inside it: if it rolled back, the
   // message would be a lie). Only once: a refresh or a second request that
   // found the order already paid sends nothing.
-  if (changed) {
+  if (changed && order.userId !== null) {
     emitOrderPaid(order.userId, { orderId: order.id, total: order.total });
   }
 

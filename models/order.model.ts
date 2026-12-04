@@ -23,8 +23,12 @@ class Order {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ type: "int", unsigned: true })
-  userId!: number;
+  /**
+   * The buyer. `null` once that user is deleted: the order stays (sales
+   * history, revenue), only the link to the person goes (ON DELETE SET NULL).
+   */
+  @Column({ type: "int", unsigned: true, nullable: true })
+  userId!: number | null;
 
   @Column({ type: "enum", enum: ORDER_STATUSES, default: "pending" })
   status!: OrderStatus;

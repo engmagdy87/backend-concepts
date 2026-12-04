@@ -573,6 +573,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
       delete: {
         tags: ["Admin: users"],
         summary: "Delete a user",
+        description: "Also deletes their cart and refresh tokens. Their orders stay (sales history), with `userId: null` and `user: null` in the admin order list.",
         security: loggedIn,
         requestParams: idParam,
         responses: {
@@ -609,7 +610,7 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
       get: {
         tags: ["Admin: orders"],
         summary: "Dashboard numbers",
-        description: "Number of orders, number paid, and money taken (sum of paid totals). Always over every order.",
+        description: "Number of orders, number paid, and money taken (sum of paid totals). Always over every order, also those of deleted users.",
         security: loggedIn,
         responses: {
           "200": dataOnly("The numbers", orderStatsSchema),

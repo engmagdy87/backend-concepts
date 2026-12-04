@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Deleting a user keeps their orders: `orders.userId` becomes `NULL` (`ON DELETE SET NULL`, was `CASCADE`), so sales history and `GET /admin/stats` revenue stay. `GET /admin/orders` shows those orders with `userId: null`, `user: null`. Needs manual SQL (`docs/PAYMENTS-PLAN.md` step 7, `db/schema.sql`)
+
 ### Added
 - `GET /admin/orders?page=&limit=&status=` (admin): every user's orders, newest first, with their items and the buyer (`user: { id, firstName, lastName, email }`). Paged like the product lists (`{ data, meta }`); `status` = `pending` | `paid` (optional). Bad query → **400**
 - `GET /admin/stats` (admin): `{ orders, paidOrders, revenue }` for the dashboard (revenue = sum of paid totals)
