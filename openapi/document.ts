@@ -3,7 +3,9 @@ import { createDocument, type ZodOpenApiResponseObject } from "zod-openapi";
 import { productSchema } from "../schemas/product.schema";
 import { productListFields } from "../schemas/product-list.schema";
 import {
-  userSchema,
+  adminUpdateUserSchema,
+  roleBodySchema,
+  userListSchema,
   addUserSchema,
   loginSchema,
   tokenRequestSchema,
@@ -53,6 +55,11 @@ const dataOnly = (description: string, data: z.ZodType) =>
 
 const invalidBody = json("Invalid body (zod)", validationErrorSchema);
 const invalidQuery = json("Invalid query (zod)", validationErrorSchema);
+/** `{ message, code }` for the admin user rules (one documented code each). */
+const coded = (description: string, code: string) =>
+  json(description, z.object({ message: z.string(), code: z.literal(code) }));
+
+const userNotFound = coded("User not found (`USER_NOT_FOUND`)", "USER_NOT_FOUND");
 const badId = message("id is not a positive whole number");
 const unauthorized = message("No token, or an invalid or expired one");
 const forbidden = message("Logged in, but not an admin");
@@ -193,11 +200,11 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
         tags: ["Auth"],
         summary: "Sign up",
         description: "New accounts are always `customer`. A `role` in the body is dropped. Limit: 10 sign-ups per IP per hour.",
-        requestBody: { content: { "application/json": { schema: userSchema } } },
+        requestBody: { content: { "application/json": { schema: adminUpdateUserSchema } } },
         responses: {
           "201": withData("Signed up", userResponseSchema),
           "400": invalidBody,
-          "409": message("Email already exists"),
+          "409": coded("Email already exists (`EMAIL_IN_USE`)", "EMAIL_IN_USE"),
           "429": message("More than 10 sign-ups from your IP in an hour. Wait for `Retry-After` seconds"),
         },
       },
@@ -518,9 +525,13 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
       get: {
         tags: ["Admin: users"],
         summary: "List users",
+        description:
+          "Paged: `page` (≥ 1, default 1), `limit` (1–50, default 10). `search` matches first name, last name or email (any case). `role` = `customer` | `admin`. `sort` = `id` | `email` | `firstName` | `lastName` | `role` | `createdAt` (default `id`), `order` = `asc` | `desc`. `meta.totalItems` counts only matching users.",
         security: loggedIn,
+        requestParams: { query: userListSchema },
         responses: {
-          "200": dataOnly("All users", z.array(userResponseSchema)),
+          "200": json("One page of users", z.object({ data: z.array(userResponseSchema), meta: pageMetaSchema })),
+          "400": invalidQuery,
           "401": unauthorized,
           "403": forbidden,
         },
@@ -551,23 +562,24 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
           "400": badId,
           "401": unauthorized,
           "403": forbidden,
-          "404": message("User not found"),
+          "404": userNotFound,
         },
       },
       put: {
         tags: ["Admin: users"],
-        summary: "Replace a user",
-        description: "The role can't be changed here.",
+        summary: "Edit a user",
+        description:
+          "`password` is optional: left out, the password stays. Sent, it is re-hashed and every refresh token of the user is revoked (they must log in again; an access token still works until it expires). The role can't be changed here, use `PATCH /admin/users/{id}/role`.",
         security: loggedIn,
         requestParams: idParam,
-        requestBody: { content: { "application/json": { schema: userSchema } } },
+        requestBody: { content: { "application/json": { schema: adminUpdateUserSchema } } },
         responses: {
           "200": withData("User updated", userResponseSchema),
           "400": invalidBody,
           "401": unauthorized,
           "403": forbidden,
-          "404": message("User not found"),
-          "409": message("Email already in use"),
+          "404": userNotFound,
+          "409": coded("Email already in use (`EMAIL_IN_USE`)", "EMAIL_IN_USE"),
         },
       },
       delete: {
@@ -581,7 +593,32 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
           "400": badId,
           "401": unauthorized,
           "403": forbidden,
-          "404": message("User not found"),
+          "404": userNotFound,
+          "409": json(
+            "A safety rule stopped it. `code` is `CANNOT_DELETE_SELF` (your own account) or `LAST_ADMIN_DELETE` (the only admin left)",
+            z.object({ message: z.string(), code: z.enum(["CANNOT_DELETE_SELF", "LAST_ADMIN_DELETE"]) }),
+          ),
+        },
+      },
+    },
+    "/admin/users/{id}/role": {
+      patch: {
+        tags: ["Admin: users"],
+        summary: "Change a user's role",
+        description: "You can't change your own role, and the last admin can't be demoted.",
+        security: loggedIn,
+        requestParams: idParam,
+        requestBody: { content: { "application/json": { schema: roleBodySchema } } },
+        responses: {
+          "200": withData("Role updated", userResponseSchema),
+          "400": invalidBody,
+          "401": unauthorized,
+          "403": forbidden,
+          "404": userNotFound,
+          "409": json(
+            "A safety rule stopped it. `code` is `CANNOT_CHANGE_OWN_ROLE` or `LAST_ADMIN_DEMOTE`",
+            z.object({ message: z.string(), code: z.enum(["CANNOT_CHANGE_OWN_ROLE", "LAST_ADMIN_DEMOTE"]) }),
+          ),
         },
       },
     },

@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- `GET /admin/users` is now paged and searchable: `?page=&limit=&search=&role=&sort=&order=` → `{ data, meta }` (was a plain `{ data }` of every user). Bad query → **400**
+- `PUT /admin/users/:id`: `password` is now optional (left out = unchanged). When sent, all the user's refresh tokens are revoked (logged out everywhere; an access token works until it expires)
+- Admin user 404/409 responses now carry a `code` (`USER_NOT_FOUND`, `EMAIL_IN_USE`)
+
+### Added
+- `PATCH /admin/users/:id/role` (admin): change a role. Safety rules, each its own **409** `code`: `CANNOT_DELETE_SELF`, `CANNOT_CHANGE_OWN_ROLE`, `LAST_ADMIN_DELETE`, `LAST_ADMIN_DEMOTE` (delete also checks these). Contract: `docs/ADMIN-USERS-CONTRACT.md`
+
+### Changed
 - Deleting a user keeps their orders: `orders.userId` becomes `NULL` (`ON DELETE SET NULL`, was `CASCADE`), so sales history and `GET /admin/stats` revenue stay. `GET /admin/orders` shows those orders with `userId: null`, `user: null`. Needs manual SQL (`docs/PAYMENTS-PLAN.md` step 7, `db/schema.sql`)
 
 ### Added

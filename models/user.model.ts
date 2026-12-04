@@ -1,4 +1,5 @@
 import {
+  type EntityManager,
   Entity,
   PrimaryGeneratedColumn,
   Column,
@@ -7,10 +8,12 @@ import {
 import AppDataSource from "../utils/database.utils";
 import {
   USER_ROLES,
+  type AdminUpdateUserBody,
   type UserInput,
   type UserOutput,
   type UserRole,
 } from "../types/user.types";
+import type { UserListQuery } from "../schemas/user.schema";
 import { parseId } from "../utils/number.utils";
 
 function userRepository() {
@@ -61,18 +64,20 @@ class User {
 
   static async update(
     id: number,
-    userData: UserInput,
+    userData: AdminUpdateUserBody,
+    manager?: EntityManager, // pass one to run inside the caller's transaction
   ): Promise<User | undefined> {
-    const user = await userRepository().findOneBy({ id });
+    const repo = manager ? manager.getRepository(User) : userRepository();
+    const user = await repo.findOneBy({ id });
     if (!user) {
       return undefined;
     }
 
     user.email = userData.email;
-    user.password = userData.password;
+    if (userData.password !== undefined) user.password = userData.password;
     user.firstName = userData.firstName;
     user.lastName = userData.lastName;
-    return userRepository().save(user);
+    return repo.save(user);
   }
 
   static async delete(id: number): Promise<boolean> {
@@ -85,6 +90,23 @@ class User {
 
   static async fetchUsers(): Promise<User[]> {
     return userRepository().find();
+  }
+
+  /** One page of users: search (name/email), role filter, sort; plus the total that matches. */
+  static async list({ page, limit, search, role, sort, order }: UserListQuery): Promise<[User[], number]> {
+    const qb = userRepository().createQueryBuilder("user");
+    if (role) qb.andWhere("user.role = :role", { role });
+    if (search) {
+      // Escape LIKE wildcards so "50%" searches for the text, not "anything".
+      const like = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+      qb.andWhere(
+        "(user.email LIKE :like OR user.firstName LIKE :like OR user.lastName LIKE :like)",
+        { like },
+      );
+    }
+    qb.orderBy(`user.${sort}`, order === "desc" ? "DESC" : "ASC");
+    if (sort !== "id") qb.addOrderBy("user.id", "ASC");
+    return qb.skip((page - 1) * limit).take(limit).getManyAndCount();
   }
 
   static async fetchUserById(id: unknown): Promise<User | undefined> {

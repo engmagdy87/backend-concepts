@@ -129,3 +129,11 @@ Why roles are here and not "later": signup is public, so "any logged-in user" me
 **Must ship:** users → signup/login + JWT → `GET /me` → roles + lock `/admin` → cart per logged-in user (`requireAuth` on `/cart`).
 
 **Nice later:** logout/revoke, refresh or full sessions, reset/verify, OAuth, CSRF (cookie auth), XSS (frontend + readable tokens).
+
+---
+
+## Admin users: list, edit, role, safety rules (2026-12-05)
+
+Contract: `docs/ADMIN-USERS-CONTRACT.md`. `GET /admin/users` (page, search, role, sort), `PUT` with optional password (sent = refresh tokens revoked), `PATCH /admin/users/:id/role`, and four 409 codes: `CANNOT_DELETE_SELF`, `CANNOT_CHANGE_OWN_ROLE`, `LAST_ADMIN_DELETE`, `LAST_ADMIN_DEMOTE`.
+
+SQL to run: none. No table changes (optional later: an index on `users(role)` if the list gets slow).

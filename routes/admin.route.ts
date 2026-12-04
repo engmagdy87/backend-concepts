@@ -14,6 +14,7 @@ import {
   deleteUser,
   fetchUsers,
   fetchUserById,
+  changeUserRole,
 } from "../controllers/users.controller";
 import { getAllOrders, getStats } from "../controllers/orders.controller";
 import {
@@ -21,7 +22,7 @@ import {
   validateIdParam,
 } from "../middlewares/validate.middleware";
 import { productSchema } from "../schemas/product.schema";
-import { addUserSchema, userSchema } from "../schemas/user.schema";
+import { addUserSchema, adminUpdateUserSchema, roleBodySchema } from "../schemas/user.schema";
 
 const router = express.Router();
 
@@ -46,7 +47,8 @@ router.post(
 );
 
 router.post("/users", validateBody(addUserSchema), addUser);
-router.put("/users/:id", validateIdParam, validateBody(userSchema), updateUser);
+router.put("/users/:id", validateIdParam, validateBody(adminUpdateUserSchema), updateUser);
+router.patch("/users/:id/role", validateIdParam, validateBody(roleBodySchema), changeUserRole);
 router.delete("/users/:id", validateIdParam, deleteUser);
 router.get("/users", fetchUsers);
 router.get("/users/:id", validateIdParam, fetchUserById);

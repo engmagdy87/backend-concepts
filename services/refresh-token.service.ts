@@ -1,4 +1,4 @@
-import { IsNull } from "typeorm";
+import { IsNull, type EntityManager } from "typeorm";
 import AppDataSource from "../utils/database.utils";
 import RefreshToken from "../models/refresh-token.model";
 import {
@@ -88,8 +88,12 @@ export const consumeRefreshToken = async (token: string): Promise<ConsumeRefresh
 };
 
 /** Revokes every still-usable refresh token of a user ("log out everywhere"). */
-export const revokeAllRefreshTokens = async (userId: number): Promise<void> => {
-  await refreshTokenRepository().update(
+export const revokeAllRefreshTokens = async (
+  userId: number,
+  manager?: EntityManager, // pass one to run inside the caller's transaction
+): Promise<void> => {
+  const repo = manager ? manager.getRepository(RefreshToken) : refreshTokenRepository();
+  await repo.update(
     { userId, revokedAt: IsNull() },
     { revokedAt: new Date() },
   );

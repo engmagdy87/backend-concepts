@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationSchema } from "./pagination.schema";
 import { USER_ROLES } from "../types/user.types";
 
 /**
@@ -18,6 +19,24 @@ export const userSchema = z.object({
 export const addUserSchema = userSchema.extend({
   role: z.enum(USER_ROLES).default("customer"),
 });
+
+/** Admin update-user: like `userSchema`, but `password` is optional (left out → unchanged). */
+export const adminUpdateUserSchema = userSchema.extend({
+  password: userSchema.shape.password.optional(),
+});
+
+/** `PATCH /admin/users/:id/role` body. */
+export const roleBodySchema = z.object({ role: z.enum(USER_ROLES) });
+
+/** `GET /admin/users` query: page, limit, search, role filter, sort. */
+export const USER_SORT_COLUMNS = ["id", "email", "firstName", "lastName", "role", "createdAt"] as const;
+export const userListSchema = paginationSchema.extend({
+  search: z.string().trim().max(100).transform((v) => v || undefined).optional(),
+  role: z.enum(USER_ROLES).optional(),
+  sort: z.enum(USER_SORT_COLUMNS).default("id"),
+  order: z.enum(["asc", "desc"]).default("asc"),
+});
+export type UserListQuery = z.infer<typeof userListSchema>;
 
 /**
  * Login checks only that both fields are there. It does NOT apply the signup

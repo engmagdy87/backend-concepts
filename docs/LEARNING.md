@@ -4,6 +4,14 @@ Notes on backend concepts practiced in this repo. Newest entries first.
 
 Update this file when a feature teaches a concept worth keeping. Skip chores, formatting-only changes, and WIP commits.
 
+## 2026-12-05 — Guard rails for admin actions
+
+- Some actions are valid requests that should still be refused because of the *state*: deleting yourself, demoting the last admin. Answer **409 Conflict** with a stable machine-readable `code` (`CANNOT_DELETE_SELF`, `LAST_ADMIN_DELETE`...), so a frontend can show the right message without parsing text.
+- "Is there another admin?" is a check-then-act race: two admins demoting each other at once could both pass. Do the check and the change in one transaction and lock the admin rows (`SELECT ... FOR UPDATE`).
+- Search with `LIKE`: escape `%` and `_` in the user's text, or they act as wildcards.
+- A changed password should end old sessions: revoke the refresh tokens. The short-lived access token can't be revoked (later: token versioning or a deny list).
+- Optional fields on update: only touch the password hash when a new password was sent.
+
 ## 2026-12-04 — What happens to the children when the parent is deleted
 
 - A foreign key's `ON DELETE` rule decides it, in the database: `CASCADE` deletes the child rows too, `SET NULL` keeps them and clears the link, `RESTRICT` refuses to delete the parent.

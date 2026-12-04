@@ -950,7 +950,18 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/admin/users"
+            "url": "{{baseUrl}}/admin/users?page=1&limit=10",
+            "description": "Paged: `page` (≥1, default 1), `limit` (1–50, default 10). Optional `search` (name or email, any case), `role` (`customer`|`admin`), `sort` (`id`|`email`|`firstName`|`lastName`|`role`|`createdAt`, default `id`), `order` (`asc`|`desc`). Returns `{ data, meta }`; `meta.totalItems` counts only matching users. Bad query → 400."
+          }
+        },
+        {
+          "id": "4b1ab49e-ed5f-479f-90b7-19ffdf3f3753",
+          "name": "List users (search \"ali\", admins, newest first)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Search + role filter + sort + paging together. `meta.totalItems` counts only matching users.",
+            "url": "{{baseUrl}}/admin/users?page=1&limit=5&search=ali&role=admin&sort=createdAt&order=desc"
           }
         },
         {
@@ -959,7 +970,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "description": "404 if the user does not exist.",
+            "description": "404 `USER_NOT_FOUND` if the user does not exist.",
             "url": "{{baseUrl}}/admin/users/{{userId}}"
           }
         },
@@ -1017,15 +1028,63 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"mm@test.com\",\n  \"password\": \"test1234\",\n  \"firstName\": \"Ali\",\n  \"lastName\": \"Magdy\"\n}",
+              "raw": "{\n  \"email\": \"mm@test.com\",\n  \"firstName\": \"Ali\",\n  \"lastName\": \"Magdy\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Full replace: same body rules as Add user (no `role`; if sent it is dropped, the role never changes). Password is re-hashed. 404 if the user does not exist, 409 if the email belongs to another user.",
+            "description": "Edit a user. `password` is optional (8–72 chars): left out → the password stays; sent → re-hashed and every refresh token of the user is revoked (they must log in again). `role` is ignored here, use Change role. 404 `USER_NOT_FOUND`, 409 `EMAIL_IN_USE`.",
             "url": "{{baseUrl}}/admin/users/{{userId}}"
+          }
+        },
+        {
+          "id": "24a00372-01ed-4180-afe6-4e88a53abd91",
+          "name": "Change user role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Body `{ \"role\": \"customer\" | \"admin\" }`. 404 `USER_NOT_FOUND`. 409 `CANNOT_CHANGE_OWN_ROLE` (your own role) or `LAST_ADMIN_DEMOTE` (the only admin left).",
+            "url": "{{baseUrl}}/admin/users/{{userId}}/role",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "e4e761ff-00c8-4e62-a886-25304c1a34a8",
+          "name": "Update user (with new password)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Same as Update user, but with a new `password`: all the user's refresh tokens are revoked.",
+            "url": "{{baseUrl}}/admin/users/{{userId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mm@test.com\",\n  \"password\": \"newpass123\",\n  \"firstName\": \"Ali\",\n  \"lastName\": \"Magdy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -1034,7 +1093,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "description": "Also deletes their cart and refresh tokens. Their orders stay (sales history) with `userId: null`. 400 if the id is not a positive integer. 404 if the user does not exist.",
+            "description": "Also deletes their cart and refresh tokens. Their orders stay (sales history) with `userId: null`. 400 bad id. 404 `USER_NOT_FOUND`. 409 `CANNOT_DELETE_SELF` (your own account) or `LAST_ADMIN_DELETE` (the only admin left).",
             "url": "{{baseUrl}}/admin/users/{{userId}}"
           }
         }
