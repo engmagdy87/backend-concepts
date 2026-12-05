@@ -63,3 +63,30 @@ export const tokenRequestSchema = z.object({
 export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(1).max(200),
 });
+
+/**
+ * `PATCH /auth/me`: edit my own profile. Send only what changes (at least one of
+ * firstName, lastName, email). Changing the email also needs `currentPassword`
+ * (checked in the service, which knows the current email). No `role`: dropped.
+ */
+export const updateMeSchema = z
+  .object({
+    firstName: userSchema.shape.firstName.optional(),
+    lastName: userSchema.shape.lastName.optional(),
+    email: userSchema.shape.email.optional(),
+    currentPassword: z.string().min(1).max(72).optional(),
+  })
+  .refine((b) => b.firstName !== undefined || b.lastName !== undefined || b.email !== undefined, {
+    message: "Send at least one of firstName, lastName, email",
+  });
+
+/** `POST /auth/change-password` body. */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(72),
+  newPassword: userSchema.shape.password,
+});
+
+/** `DELETE /auth/me` body. */
+export const deleteMeSchema = z.object({
+  currentPassword: z.string().min(1).max(72),
+});

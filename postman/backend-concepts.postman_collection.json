@@ -882,8 +882,41 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/orders",
-            "description": "`GET /orders`: your own orders (paid and pending), newest first, each with its `items` (title and price copied at checkout). 401 without a token."
+            "url": {
+              "raw": "{{baseUrl}}/orders?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "`GET /orders?page=&limit=`: your own orders, newest first, each with `items`. Returns `{ data, meta }` (paged, limit 1-50, default 10). 400 bad query, 401 without a token."
+          }
+        },
+        {
+          "id": "8f076514-aea8-4c07-9503-6326d39eda49",
+          "name": "My order by id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/1",
+            "description": "`GET /orders/:id`: one of YOUR orders. 404 `ORDER_NOT_FOUND` for a missing order and for someone else's (never 403). 400 `INVALID_ID` for a bad id."
           }
         },
         {
@@ -1460,6 +1493,118 @@
             ],
             "description": "The caller's own user, from the token (run Login first). 401 if the header is missing/malformed or the token is invalid or expired. 404 if the user was deleted after the token was issued.",
             "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "id": "8bee8732-b94c-4ed4-b46f-0cc7b2992bd0",
+          "name": "Edit my profile (name)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "`PATCH /auth/me`: name-only change, no password needed. 200 `{ message, data }`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Ann\",\n  \"lastName\": \"Lee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "f49c6558-118e-4957-bbbc-97343fbcd36b",
+          "name": "Edit my profile (email)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "`PATCH /auth/me`: a new email needs `currentPassword`. 400 `CURRENT_PASSWORD_REQUIRED` / `WRONG_PASSWORD` (400, never 401), 409 `EMAIL_IN_USE`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new@example.com\",\n  \"currentPassword\": \"test1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "e4958798-147f-41ad-8f6d-314165dedd5a",
+          "name": "Change my password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/change-password",
+            "description": "`POST /auth/change-password`: other devices are logged out; the response `data` is a NEW `{ accessToken, refreshToken }` for this device (replace `{{token}}`). 400 `WRONG_PASSWORD` / `SAME_PASSWORD`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"test1234\",\n  \"newPassword\": \"test12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "e72771d7-3c3a-4da8-8ff3-cdbc31587c5a",
+          "name": "Delete my account",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "`DELETE /auth/me`: needs `currentPassword`. Orders are kept (userId null). 400 `WRONG_PASSWORD`, 409 `LAST_ADMIN_DELETE` (only admin).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"test1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]

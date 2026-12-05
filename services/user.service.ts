@@ -10,8 +10,10 @@ import type {
   UserInput,
   UserOutput,
   UserRole,
+  UpdateMeBody,
+  MyAccountResult,
 } from "../types/user.types";
-import { hashPassword } from "../utils/password.utils";
+import { hashPassword, verifyPassword } from "../utils/password.utils";
 import { isDuplicateKeyError } from "../utils/database.utils";
 
 export const createUserService = async (
@@ -121,6 +123,83 @@ export const deleteUserService = async (
       return { status: "rule", code: "LAST_ADMIN_DELETE" } as const;
     }
     await manager.remove(target);
+    return { status: "ok" } as const;
+  }));
+
+const err = (code: Extract<MyAccountResult, { status: "error" }>["code"]) =>
+  ({ status: "error", code }) as const;
+
+/** Loads the logged-in user's row with a write lock (inside a transaction). */
+const lockUser = (manager: EntityManager, userId: number) =>
+  manager.findOne(User, { where: { id: userId }, lock: { mode: "pessimistic_write" } });
+
+/**
+ * `PATCH /auth/me`. Name-only changes need no password. A different email
+ * needs `currentPassword`. Tokens are not touched.
+ */
+export const updateMyProfileService = async (
+  userId: number,
+  body: UpdateMeBody,
+): Promise<MyAccountResult> => {
+  try {
+    return await AppDataSource.transaction(async (manager) => {
+      const user = await lockUser(manager, userId);
+      if (!user) return err("USER_NOT_FOUND");
+
+      const emailChanges =
+        body.email !== undefined && body.email.toLowerCase() !== user.email.toLowerCase();
+      if (emailChanges) {
+        if (body.currentPassword === undefined) return err("CURRENT_PASSWORD_REQUIRED");
+        if (!(await verifyPassword(body.currentPassword, user.password))) return err("WRONG_PASSWORD");
+        user.email = body.email!;
+      }
+      if (body.firstName !== undefined) user.firstName = body.firstName;
+      if (body.lastName !== undefined) user.lastName = body.lastName;
+      return { status: "ok", user: await manager.save(user) } as const;
+    });
+  } catch (e) {
+    if (isDuplicateKeyError(e)) return err("EMAIL_IN_USE"); // email taken (also the race)
+    throw e;
+  }
+};
+
+/**
+ * `POST /auth/change-password`: new hash + every refresh token revoked, in one
+ * transaction. The caller (auth service) then issues a fresh pair for this device.
+ */
+export const changeMyPasswordService = async (
+  userId: number,
+  currentPassword: string,
+  newPassword: string,
+): Promise<MyAccountResult> =>
+  AppDataSource.transaction(async (manager) => {
+    const user = await lockUser(manager, userId);
+    if (!user) return err("USER_NOT_FOUND");
+    if (!(await verifyPassword(currentPassword, user.password))) return err("WRONG_PASSWORD");
+    if (currentPassword === newPassword) return err("SAME_PASSWORD");
+
+    user.password = await hashPassword(newPassword);
+    await manager.save(user);
+    await revokeAllRefreshTokens(userId, manager);
+    return { status: "ok" } as const;
+  });
+
+/**
+ * `DELETE /auth/me`: needs the password; the last admin can't delete themselves.
+ * Refresh tokens are revoked, then the row goes (cart cascades, orders keep, userId → NULL).
+ */
+export const deleteMyAccountService = async (
+  userId: number,
+  currentPassword: string,
+): Promise<MyAccountResult> =>
+  retryOnDeadlock(() => AppDataSource.transaction(async (manager) => {
+    const user = await lockUser(manager, userId);
+    if (!user) return err("USER_NOT_FOUND");
+    if (!(await verifyPassword(currentPassword, user.password))) return err("WRONG_PASSWORD");
+    if (user.role === "admin" && (await isLastAdmin(manager, user.id))) return err("LAST_ADMIN_DELETE");
+
+    await revokeAllRefreshTokens(userId, manager);
+    await manager.remove(user);
     return { status: "ok" } as const;
   }));
 

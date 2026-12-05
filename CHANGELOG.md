@@ -6,30 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Changed
-- `GET /admin/users` is now paged and searchable: `?page=&limit=&search=&role=&sort=&order=` → `{ data, meta }` (was a plain `{ data }` of every user). Bad query → **400**
-- `PUT /admin/users/:id`: `password` is now optional (left out = unchanged). When sent, all the user's refresh tokens are revoked (logged out everywhere; an access token works until it expires)
-- Admin user 404/409 responses now carry a `code` (`USER_NOT_FOUND`, `EMAIL_IN_USE`)
-
 ### Added
+- "My account" (contract: `docs/MY-ACCOUNT-CONTRACT.md`): `PATCH /auth/me` (edit name/email; a new email needs `currentPassword`), `POST /auth/change-password` (revokes all refresh tokens, returns a new token pair so the caller stays logged in), `DELETE /auth/me` (needs `currentPassword`; orders kept with `userId` NULL; the last admin gets **409** `LAST_ADMIN_DELETE`), `GET /orders/:id` (someone else's order = **404** `ORDER_NOT_FOUND`)
+- New error `code`s: `WRONG_PASSWORD` (**400**, never 401: a 401 means "token expired" to the client), `CURRENT_PASSWORD_REQUIRED`, `SAME_PASSWORD`, `EMAIL_IN_USE`, `ORDER_NOT_FOUND`, `INVALID_ID`
+- Rate-limit **429** bodies now carry `code: "TOO_MANY_ATTEMPTS"`; the account routes (`PATCH`/`DELETE /auth/me`, `change-password`) have their own limiter (per user, counts only wrong passwords)
 - `PATCH /admin/users/:id/role` (admin): change a role. Safety rules, each its own **409** `code`: `CANNOT_DELETE_SELF`, `CANNOT_CHANGE_OWN_ROLE`, `LAST_ADMIN_DELETE`, `LAST_ADMIN_DEMOTE` (delete also checks these). Contract: `docs/ADMIN-USERS-CONTRACT.md`
-
-### Changed
-- Deleting a user keeps their orders: `orders.userId` becomes `NULL` (`ON DELETE SET NULL`, was `CASCADE`), so sales history and `GET /admin/stats` revenue stay. `GET /admin/orders` shows those orders with `userId: null`, `user: null`. Needs manual SQL (`docs/PAYMENTS-PLAN.md` step 7, `db/schema.sql`)
-
-### Added
 - `GET /admin/orders?page=&limit=&status=` (admin): every user's orders, newest first, with their items and the buyer (`user: { id, firstName, lastName, email }`). Paged like the product lists (`{ data, meta }`); `status` = `pending` | `paid` (optional). Bad query → **400**
 - `GET /admin/stats` (admin): `{ orders, paidOrders, revenue }` for the dashboard (revenue = sum of paid totals)
 - Optional `FRONTEND_URL`: when set, Stripe returns the browser to the web app's `/checkout/success` / `/checkout/cancel` pages instead of the API (the page then calls `GET /checkout/success?session_id=...`). Unset → same as before
 - Deployed on Railway (trial): https://backend-concepts-production.up.railway.app — app + MySQL + uploads volume, Stripe test mode. No code changes needed; see README → Production
 - GitHub Actions CI (`.github/workflows/ci.yml`): on push to `main` and on pull requests, install with `--immutable`, type-check, build, and audit production packages (high/critical)
 
+### Changed
+- `GET /orders` is now paged: `?page=&limit=` → `{ data, meta }` (`data` is still the array of orders; before there was no `meta`). Bad query → **400**
+- `GET /admin/users` is now paged and searchable: `?page=&limit=&search=&role=&sort=&order=` → `{ data, meta }` (was a plain `{ data }` of every user). Bad query → **400**
+- `PUT /admin/users/:id`: `password` is now optional (left out = unchanged). When sent, all the user's refresh tokens are revoked (logged out everywhere; an access token works until it expires)
+- Admin user 404/409 responses now carry a `code` (`USER_NOT_FOUND`, `EMAIL_IN_USE`)
+- Deleting a user keeps their orders: `orders.userId` becomes `NULL` (`ON DELETE SET NULL`, was `CASCADE`), so sales history and `GET /admin/stats` revenue stay. `GET /admin/orders` shows those orders with `userId: null`, `user: null`. Needs manual SQL (`docs/PAYMENTS-PLAN.md` step 7, `db/schema.sql`)
+- Node pinned to 22: `engines.node` `22.x` in `package.json` (hosts read it) and `.nvmrc`. `@types/node` now `^22` (was `^26`), so TypeScript only allows what Node 22 has
+
 ### Fixed
 - `POST /checkout` no longer sells products that were hidden (`isPublished: false`) after they went into the cart: **409** "Some items are no longer available. Remove them from your cart to continue.", with no order and no Stripe page. `GET /cart` still shows those lines (`product.isPublished: false`); removing them works as before, adding more is refused (404, as for new adds)
 - Cart quantity no longer loses updates when several `POST /cart/items` / `DELETE /cart/items` arrive at once (e.g. two tabs). Add is one SQL statement (`INSERT … ON DUPLICATE KEY UPDATE quantity = quantity + 1`); remove locks the row (`SELECT … FOR UPDATE`) in a transaction, then subtracts one or deletes the row. No API change
-
-### Changed
-- Node pinned to 22: `engines.node` `22.x` in `package.json` (hosts read it) and `.nvmrc`. `@types/node` now `^22` (was `^26`), so TypeScript only allows what Node 22 has
 
 ### Security
 - Audit skips the `tar` package in `.yarnrc.yml` (`npmAuditExcludePackages`; was advisory 1251052 only, then 18 more `tar` 7.x advisories came out): only `node-gyp` uses `tar`, at install time; the fixes need `tar` 8, which `node-gyp` 13 doesn't accept yet. Remove when it does

@@ -23,7 +23,7 @@ export const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { message: "Too many failed logins, try again later" },
+  message: { message: "Too many failed logins, try again later", code: "TOO_MANY_ATTEMPTS" },
 });
 
 /** Sign-ups: 10 per hour per IP, so a script can't create thousands of accounts. */
@@ -32,5 +32,24 @@ export const signupLimiter = rateLimit({
   limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { message: "Too many sign-ups, try again later" },
+  message: { message: "Too many sign-ups, try again later", code: "TOO_MANY_ATTEMPTS" },
+});
+
+/**
+ * "My account" actions that ask for the password (`PATCH`/`DELETE /auth/me`,
+ * `POST /auth/change-password`): 10 WRONG passwords per 15 minutes per USER
+ * (not per IP: an office behind one IP doesn't share tries). Counted apart
+ * from login. Only a wrong password counts: the controller sets
+ * `res.locals.wrongPassword`; validation errors, 409s and successes don't.
+ * Runs after `requireAuth`, so `req.user` exists.
+ */
+export const accountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.locals.wrongPassword !== true,
+  keyGenerator: (req) => `user:${req.user!.userId}`,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many failed attempts, try again later", code: "TOO_MANY_ATTEMPTS" },
 });

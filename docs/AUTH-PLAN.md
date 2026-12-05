@@ -137,3 +137,12 @@ Why roles are here and not "later": signup is public, so "any logged-in user" me
 Contract: `docs/ADMIN-USERS-CONTRACT.md`. `GET /admin/users` (page, search, role, sort), `PUT` with optional password (sent = refresh tokens revoked), `PATCH /admin/users/:id/role`, and four 409 codes: `CANNOT_DELETE_SELF`, `CANNOT_CHANGE_OWN_ROLE`, `LAST_ADMIN_DELETE`, `LAST_ADMIN_DEMOTE`.
 
 SQL to run: none. No table changes (optional later: an index on `users(role)` if the list gets slow).
+
+
+---
+
+## My account (Chapter 10, 2026-12-05)
+
+Contract: `docs/MY-ACCOUNT-CONTRACT.md`. `PATCH /auth/me`, `POST /auth/change-password` (all refresh tokens revoked, new pair for the caller), `DELETE /auth/me` (password + last-admin check), `GET /orders/:id`, paged `GET /orders`. `WRONG_PASSWORD` is 400 on purpose (401 = expired token for the client).
+
+SQL to run: none. No table changes (`orders.userId` SET NULL was done in PAYMENTS-PLAN step 7).

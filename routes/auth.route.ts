@@ -7,12 +7,18 @@ import {
   refresh,
   logout,
   logoutAll,
+  updateMe,
+  changePassword,
+  deleteMe,
 } from "../controllers/auth.controller";
 import { requireAuth } from "../middlewares/auth.middleware";
 import { validateBody } from "../middlewares/validate.middleware";
-import { loginLimiter, signupLimiter } from "../middlewares/rate-limit.middleware";
+import { accountLimiter, loginLimiter, signupLimiter } from "../middlewares/rate-limit.middleware";
 import {
+  changePasswordSchema,
+  deleteMeSchema,
   loginSchema,
+  updateMeSchema,
   refreshTokenSchema,
   tokenRequestSchema,
   userSchema,
@@ -36,5 +42,9 @@ router.post("/logout", validateBody(refreshTokenSchema), logout);
 // Log out every device: needs a valid access token (it says WHO you are).
 router.post("/logout-all", requireAuth, logoutAll);
 router.get("/me", requireAuth, me);
+// "My account": the password prompts have their own limiter (separate from login) (wrong-password guessing).
+router.patch("/me", requireAuth, accountLimiter, validateBody(updateMeSchema), updateMe);
+router.delete("/me", requireAuth, accountLimiter, validateBody(deleteMeSchema), deleteMe);
+router.post("/change-password", requireAuth, accountLimiter, validateBody(changePasswordSchema), changePassword);
 
 export default router;

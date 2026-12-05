@@ -1,16 +1,37 @@
 import { In } from "typeorm";
 import { AppDataSource } from "../utils/database.utils";
 import Order from "../models/order.model";
+import type { PaginationQuery } from "../schemas/pagination.schema";
 import type { OrderListQuery } from "../schemas/order-list.schema";
 
-/** The user's own orders with their lines, newest first. */
-export const getOrdersService = async (userId: number): Promise<Order[]> => {
-  return AppDataSource.getRepository(Order).find({
+/** One page of the user's own orders with their lines, newest first, plus the total. */
+export const getOrdersService = async (userId: number, { page, limit }: PaginationQuery) => {
+  const repo = AppDataSource.getRepository(Order);
+  // Page the order ids first (joining items would make several rows per order).
+  const [pageOrders, totalItems] = await repo.findAndCount({
+    select: { id: true },
     where: { userId }, // only yours: userId comes from the token
-    relations: { items: true }, // join order_items (order.items)
-    order: { id: "DESC", items: { id: "ASC" } },
+    order: { id: "DESC" },
+    skip: (page - 1) * limit,
+    take: limit,
   });
+  const orders = pageOrders.length
+    ? await repo.find({
+        where: { id: In(pageOrders.map((o) => o.id)) },
+        relations: { items: true },
+        order: { id: "DESC", items: { id: "ASC" } },
+      })
+    : [];
+  return [orders, totalItems] as const;
 };
+
+/** One of the user's orders, or null (missing OR someone else's: the caller sends 404 for both). */
+export const getMyOrderService = async (userId: number, orderId: number): Promise<Order | null> =>
+  AppDataSource.getRepository(Order).findOne({
+    where: { id: orderId, userId },
+    relations: { items: true },
+    order: { items: { id: "ASC" } },
+  });
 
 /**
  * Admin: one page of every user's orders, newest first, with their lines and

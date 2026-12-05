@@ -10,7 +10,11 @@ import {
   loginSchema,
   tokenRequestSchema,
   refreshTokenSchema,
+  updateMeSchema,
+  changePasswordSchema,
+  deleteMeSchema,
 } from "../schemas/user.schema";
+import { paginationSchema } from "../schemas/pagination.schema";
 import { cartItemSchema } from "../schemas/cart.schema";
 import { orderListSchema } from "../schemas/order-list.schema";
 import {
@@ -309,6 +313,64 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
           "404": message("User no longer exists"),
         },
       },
+      patch: {
+        tags: ["Auth"],
+        summary: "Edit my profile",
+        description:
+          "Send only what changes (at least one of `firstName`, `lastName`, `email`). Changing the **email** also needs `currentPassword`; name-only changes don't. Tokens are not revoked (the access token keeps the old email until it expires).",
+        security: loggedIn,
+        requestBody: { content: { "application/json": { schema: updateMeSchema } } },
+        responses: {
+          "200": withData("Profile updated", userResponseSchema),
+          "400": json(
+            "Invalid body (zod), or `code`: `CURRENT_PASSWORD_REQUIRED` (email change without it), `WRONG_PASSWORD`. Never 401: a 401 means an expired token",
+            z.object({ message: z.string(), code: z.enum(["CURRENT_PASSWORD_REQUIRED", "WRONG_PASSWORD"]).optional(), errors: z.record(z.string(), z.array(z.string())).optional() }),
+          ),
+          "401": unauthorized,
+          "404": userNotFound,
+          "409": coded("Email already in use (`EMAIL_IN_USE`)", "EMAIL_IN_USE"),
+          "429": tooManyLogins,
+        },
+      },
+      delete: {
+        tags: ["Auth"],
+        summary: "Delete my account",
+        description:
+          "Needs `currentPassword` in the JSON body. Deletes the user, their cart and all refresh tokens. Their orders stay (`userId` becomes null). The only admin can't delete themselves (409 `LAST_ADMIN_DELETE`). The client must drop its tokens.",
+        security: loggedIn,
+        requestBody: { content: { "application/json": { schema: deleteMeSchema } } },
+        responses: {
+          "200": message("Account deleted"),
+          "400": json(
+            "Invalid body (zod), or `code` `WRONG_PASSWORD`",
+            z.object({ message: z.string(), code: z.literal("WRONG_PASSWORD").optional(), errors: z.record(z.string(), z.array(z.string())).optional() }),
+          ),
+          "401": unauthorized,
+          "404": userNotFound,
+          "409": coded("You are the only admin (`LAST_ADMIN_DELETE`)", "LAST_ADMIN_DELETE"),
+          "429": tooManyLogins,
+        },
+      },
+    },
+    "/auth/change-password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Change my password",
+        description:
+          "All refresh tokens are revoked (every other device is logged out), and **this device gets a new token pair**, so it stays logged in: replace the stored tokens. Other devices' access tokens work until they expire (at most 15 minutes).",
+        security: loggedIn,
+        requestBody: { content: { "application/json": { schema: changePasswordSchema } } },
+        responses: {
+          "200": withData("Password changed. New tokens for this device", z.object({ accessToken: z.string(), refreshToken: z.string() })),
+          "400": json(
+            "Invalid body (zod), or `code`: `WRONG_PASSWORD`, `SAME_PASSWORD`",
+            z.object({ message: z.string(), code: z.enum(["WRONG_PASSWORD", "SAME_PASSWORD"]).optional(), errors: z.record(z.string(), z.array(z.string())).optional() }),
+          ),
+          "401": unauthorized,
+          "404": userNotFound,
+          "429": tooManyLogins,
+        },
+      },
     },
 
     // ---------------- Cart ----------------
@@ -425,11 +487,28 @@ Live updates (Socket.IO on the same port: \`products:changed\`, \`order:paid\`) 
       get: {
         tags: ["Orders"],
         summary: "My orders",
-        description: "Newest first, with their items.",
+        description: "Newest first, with their items. Paged: `page` (≥ 1, default 1), `limit` (1–50, default 10).",
         security: loggedIn,
+        requestParams: { query: paginationSchema },
         responses: {
-          "200": dataOnly("Your orders", z.array(orderResponseSchema)),
+          "200": json("One page of your orders", z.object({ data: z.array(orderResponseSchema), meta: pageMetaSchema })),
+          "400": invalidQuery,
           "401": unauthorized,
+        },
+      },
+    },
+    "/orders/{id}": {
+      get: {
+        tags: ["Orders"],
+        summary: "One of my orders",
+        description: "Someone else's order looks the same as a missing one: 404 `ORDER_NOT_FOUND` (never 403).",
+        security: loggedIn,
+        requestParams: idParam,
+        responses: {
+          "200": dataOnly("The order, with its items", orderResponseSchema),
+          "400": coded("id is not a positive whole number (`INVALID_ID`)", "INVALID_ID"),
+          "401": unauthorized,
+          "404": coded("No such order of yours (`ORDER_NOT_FOUND`)", "ORDER_NOT_FOUND"),
         },
       },
     },

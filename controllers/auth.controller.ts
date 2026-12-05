@@ -10,7 +10,13 @@ import {
   revokeAllRefreshTokens,
   revokeRefreshToken,
 } from "../services/refresh-token.service";
+import type { UpdateMeBody, ChangePasswordBody, DeleteMeBody } from "../types/user.types";
 import {
+  updateMyProfileService,
+  deleteMyAccountService,
+} from "../services/user.service";
+import {
+  changePasswordService,
   loginService,
   refreshService,
   meService,
@@ -131,4 +137,44 @@ export const me = async (req: Request, res: Response) => {
   }
 
   res.json({ data: user });
+};
+
+const MY_ACCOUNT_ERRORS = {
+  USER_NOT_FOUND: [404, "User not found"],
+  WRONG_PASSWORD: [400, "Current password is wrong"], // 400, never 401: the client reads 401 as "token expired"
+  CURRENT_PASSWORD_REQUIRED: [400, "currentPassword is required to change the email"],
+  SAME_PASSWORD: [400, "New password must differ from the current one"],
+  EMAIL_IN_USE: [409, "Email already exists"],
+  LAST_ADMIN_DELETE: [409, "You are the last admin: make someone else admin first"],
+} as const;
+
+const sendMyAccountError = (res: Response, code: keyof typeof MY_ACCOUNT_ERRORS) => {
+  const [status, message] = MY_ACCOUNT_ERRORS[code];
+  if (code === "WRONG_PASSWORD") res.locals.wrongPassword = true; // counted by accountLimiter
+  return res.status(status).json({ message, code });
+};
+
+/** PATCH /auth/me: edit my name and/or email (email needs currentPassword). */
+export const updateMe = async (req: Request<unknown, unknown, UpdateMeBody>, res: Response) => {
+  const result = await updateMyProfileService(req.user!.userId, req.body);
+  if (result.status === "error") return sendMyAccountError(res, result.code);
+  res.json({ message: "Profile updated", data: result.user });
+};
+
+/** POST /auth/change-password: other devices are logged out, this one gets a new token pair. */
+export const changePassword = async (
+  req: Request<unknown, unknown, ChangePasswordBody>,
+  res: Response,
+) => {
+  const { currentPassword, newPassword } = req.body;
+  const result = await changePasswordService(req.user!.userId, currentPassword, newPassword);
+  if (result.status === "error") return sendMyAccountError(res, result.code);
+  res.json({ message: "Password changed", data: result.tokens });
+};
+
+/** DELETE /auth/me: delete my account (needs currentPassword). Orders are kept. */
+export const deleteMe = async (req: Request<unknown, unknown, DeleteMeBody>, res: Response) => {
+  const result = await deleteMyAccountService(req.user!.userId, req.body.currentPassword);
+  if (result.status === "error") return sendMyAccountError(res, result.code);
+  res.json({ message: "Account deleted" });
 };

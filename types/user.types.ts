@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { addUserSchema, userSchema } from "../schemas/user.schema";
+import type { addUserSchema, userSchema, updateMeSchema, changePasswordSchema, deleteMeSchema } from "../schemas/user.schema";
 
 /** A user body after validation (signup, add-user, update-user). */
 export type UserInput = z.infer<typeof userSchema>;
@@ -42,3 +42,21 @@ export type UserRole = (typeof USER_ROLES)[number];
 
 export const isUserRole = (value: unknown): value is UserRole =>
   USER_ROLES.includes(value as UserRole);
+
+export type UpdateMeBody = z.infer<typeof updateMeSchema>;
+export type ChangePasswordBody = z.infer<typeof changePasswordSchema>;
+export type DeleteMeBody = z.infer<typeof deleteMeSchema>;
+
+/** Why a "my account" action was refused (each is its own error code). */
+export type MyAccountResult =
+  | { status: "ok"; user?: UserOutput }
+  | {
+      status: "error";
+      code:
+        | "USER_NOT_FOUND"
+        | "WRONG_PASSWORD"
+        | "CURRENT_PASSWORD_REQUIRED"
+        | "SAME_PASSWORD"
+        | "EMAIL_IN_USE"
+        | "LAST_ADMIN_DELETE";
+    };
